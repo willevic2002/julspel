@@ -19,3 +19,10 @@ export const CELEBS = [
   {"file": "img/15.jpg", "name": "Robert Gustafsson", "accept": ["Gustafsson"], "x": 49, "y": 45, "author": "Frankie Fouganthin", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Robert_Gustafsson,_2015.jpg"},
   {"file": "img/33.jpg", "name": "Marilyn Monroe", "accept": ["Marilyn", "Monroe"], "x": 41, "y": 36, "author": "Bert Parry", "license": "Public domain", "source": "https://commons.wikimedia.org/wiki/File:Monroecirca1953.jpg"},
 ];
+
+// Demon (spela.html#DEMO): får inte innehålla kändisar från det riktiga spelet.
+export const DEMO = [
+  {"file": "img/31.jpg", "name": "Gunde Svan", "accept": ["Gunde", "Svan"], "x": 61, "y": 44, "author": "Ailura", "license": "CC BY-SA 3.0 at", "source": "https://commons.wikimedia.org/wiki/File:20190225_Seefeld_3347_Gunde_Svan.jpg"},
+  {"file": "img/36.jpg", "name": "Benny Andersson", "accept": ["Benny", "Benny i ABBA"], "x": 41, "y": 25, "author": "Nicho Södling", "license": "CC BY 3.0", "source": "https://commons.wikimedia.org/wiki/File:Benny_Andersson_2012-09-24_001_(cropped).jpg"},
+  {"file": "img/11.jpg", "name": "Leonardo DiCaprio", "accept": ["DiCaprio", "Di Caprio", "Leonardo", "Leo"], "x": 36, "y": 34, "author": "Raph_PH", "license": "CC BY 4.0", "source": "https://commons.wikimedia.org/wiki/File:LeoPTABFI191125-28_(cropped).jpg"},
+];

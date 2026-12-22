@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#a01022">
 <title>Gissa kändisen</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="jul.css?v=2">
+<link rel="stylesheet" href="jul.css?v=3">
 <style>
   html, body { height: 100%; overflow: hidden; }
   /* --vvh = synlig höjd, så att bilden får plats ovanför tangentbordet */
@@ -90,6 +90,16 @@
   details p { font-size: .8rem; padding: 6px 0; border-top: 1px solid rgb(255 255 255 / .14); overflow-wrap: anywhere; }
   details a { display: inline-block; min-height: 48px; line-height: 48px; min-width: 48px; }
 
+  /* Demon visas ofta på tv: gör allt större */
+  @media (min-width: 60rem) and (min-height: 45rem) {
+    .demo main { max-width: 46rem; zoom: 1.25; height: calc(var(--vvh, 100dvh) / 1.25); }
+    .demo #answer { width: 26dvh; }
+  }
+  @media (min-width: 80rem) and (min-height: 56rem) {
+    .demo main { max-width: 34rem; zoom: 1.7; height: calc(var(--vvh, 100dvh) / 1.7); }
+    .demo #answer { width: 20dvh; }
+  }
+
   #offline {
     position: fixed; top: max(8px, env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 1;
     padding: 8px 14px; border-radius: 99px; background: rgb(30 0 8 / .92);
@@ -166,22 +176,27 @@
       <p>Din totala tid: <strong id="finalSum"></strong></p>
       <p class="winner" id="winner"></p>
       <ol class="glas" data-board aria-label="Ställning"></ol>
-      <p>Kolla hemskärmen för att se vem som vann.</p>
+      <p id="lookHome">Kolla hemskärmen för att se vem som vann.</p>
       <details><summary>Bildkällor</summary><div id="credits"></div></details>
     </div>
+    <button id="home" type="button" hidden>Till spelet</button>
   </section>
 </main>
 
 <script src="vendor/mqtt.min.js"></script>
 <script type="module">
-import { MAX_TIME, zoomAt, shiftAt, roundTime, total, formatTime, isCorrect, validRoom, connectPlayer, watchRoom, rank } from './game.js?v=2';
-import { CELEBS } from './data.js?v=2';
+import { MAX_TIME, zoomAt, shiftAt, roundTime, total, formatTime, isCorrect, validRoom, connectPlayer, watchRoom, rank } from './game.js?v=3';
+import { CELEBS, DEMO } from './data.js?v=3';
 
 const $ = id => document.getElementById(id);
 const room = location.hash.slice(1).toUpperCase();
+// Demo för att förklara spelet: egna bilder, inget rum, inget sparas eller skickas.
+const demo = room === 'DEMO';
+const images = demo ? DEMO : CELEBS;
+const demoPlayers = [['Lisa', [9.4, 30, 14.2]], ['Olle', [17.8, 12.1, 30]]];
 const storageKey = `julspel:${room}`;
 const players = new Map();
-const rounds = CELEBS.length;
+const rounds = images.length;
 
 let me = null;
 let link = null;
@@ -219,6 +234,7 @@ function load() {
   } catch { return null; }
 }
 function save() {
+  if (demo) return;
   try { localStorage.setItem(storageKey, JSON.stringify(me)); } catch { /* privat läge: spela vidare utan att spara */ }
 }
 
@@ -242,6 +258,8 @@ function element(tag, className, text) {
 function renderBoard() {
   // Egen rad kommer alltid från telefonen, så att den stämmer även utan nät.
   players.set(me.id, me);
+  // Motspelarna i demon följer med i samma takt.
+  if (demo) for (const [name, times] of demoPlayers) players.set(name, { id: name, name, times: times.slice(0, me.times.length) });
   const ranked = rank([...players.values()]);
   const place = p => 1 + ranked.findIndex(o => o.times.length === p.times.length && total(o.times) === total(p.times));
   const rows = () => ranked.map(p => {
@@ -277,6 +295,12 @@ function renderBoard() {
 }
 
 function join() {
+  if (demo) {
+    link = { publish() {} };
+    watching = synced = true;
+    renderBoard();
+    return nextRound();
+  }
   link = connectPlayer(room, me.id, onStatus);
   onStatus(false);
   link.publish({ name: me.name, times: me.times });
@@ -292,8 +316,8 @@ function join() {
 
 async function nextRound() {
   if (me.times.length >= rounds) return finish();
-  const celeb = CELEBS[me.times.length];
-  const title = `Bild ${me.times.length + 1} av ${rounds}`;
+  const celeb = images[me.times.length];
+  const title = `${demo ? 'Demo: bild' : 'Bild'} ${me.times.length + 1} av ${rounds}`;
   $('readyTitle').textContent = $('playTitle').textContent = title;
   $('loadError').textContent = '';
   $('start').textContent = 'Laddar bilden …';
@@ -321,7 +345,7 @@ async function nextRound() {
 const elapsed = () => (performance.now() - startedAt) / 1000;
 
 function draw(t) {
-  const { x, y } = CELEBS[me.times.length];
+  const { x, y } = images[me.times.length];
   const zoom = zoomAt(t);
   img.style.transform = `translate(${shiftAt(x, zoom)}%, ${shiftAt(y, zoom)}%) scale(${zoom})`;
   $('ball').style.setProperty('--p', t / MAX_TIME);
@@ -384,7 +408,7 @@ function submitGuess(event) {
 function conclude(guess, t) {
   phase = 'done';
   cancelAnimationFrame(frameRequest);
-  const celeb = CELEBS[me.times.length];
+  const celeb = images[me.times.length];
   const correct = guess !== null && isCorrect(guess, celeb);
   const time = roundTime(correct, t);
   me.times.push(time);
@@ -414,7 +438,7 @@ function conclude(guess, t) {
 function finish() {
   phase = 'idle';
   $('finalSum').textContent = formatTime(total(me.times));
-  $('credits').replaceChildren(...CELEBS.map(c => {
+  $('credits').replaceChildren(...images.map(c => {
     const line = element('p', '', `${c.name}. Foto: ${c.author}, ${c.license}. `);
     const source = element('a', '', 'Källa');
     source.href = c.source;
@@ -456,6 +480,13 @@ $('guessForm').addEventListener('submit', submitGuess);
 $('next').addEventListener('click', () => { if (!tooSoon()) nextRound(); });
 
 if (validRoom(room)) me = load();
+if (demo) {
+  me = { id: 'demo', name: 'Demo', times: [] };
+  document.body.classList.add('demo');
+  $('home').hidden = false;
+  $('lookHome').hidden = true;
+  $('home').addEventListener('click', () => { location.href = './'; });
+}
 if (me) {
   join();
 } else {

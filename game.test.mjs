@@ -23,12 +23,13 @@ test('skräpdata stoppas', () => {
 test('rumskod', () => assert.ok(validRoom(newRoom())));
 test('alla kändisar: bild finns, svar godkänns och krockar inte', async () => {
   const { existsSync } = await import('node:fs');
-  const { CELEBS } = await import('./data.js');
+  const { CELEBS, DEMO } = await import('./data.js');
   assert.equal(CELEBS.length, 18);
-  for (const c of CELEBS) {
+  const all = [...CELEBS, ...DEMO]; // demon får inte avslöja någon i spelet
+  for (const c of all) {
     assert.ok(existsSync(new URL(c.file, import.meta.url)), c.file);
     assert.ok(c.author && c.license && c.source.startsWith('https://'), c.name);
-    for (const s of [c.name, ...c.accept]) for (const o of CELEBS)
+    for (const s of [c.name, ...c.accept]) for (const o of all)
       assert.equal(isCorrect(s, o), o === c, `${s} / ${o.name}`);
   }
 });
