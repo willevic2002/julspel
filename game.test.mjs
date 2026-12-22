@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isCorrect, zoomAt, roundTime, total, rank, parsePlayer, newRoom, validRoom } from './game.js';
+import { isCorrect, zoomAt, roundTime, shiftAt, total, rank, parsePlayer, newRoom, validRoom } from './game.js';
 const z = { name: 'Zlatan Ibrahimović', accept: ['Zlatan', 'Ibrahimović'] };
 test('rättning', () => {
   for (const g of ['zlatan', 'Zlatan Ibrahimovic', 'ibrahimovich', ' ZLATAN ']) assert.ok(isCorrect(g, z), g);
@@ -30,5 +30,15 @@ test('alla kändisar: bild finns, svar godkänns och krockar inte', async () => 
     assert.ok(c.author && c.license && c.source.startsWith('https://'), c.name);
     for (const s of [c.name, ...c.accept]) for (const o of CELEBS)
       assert.equal(isCorrect(s, o), o === c, `${s} / ${o.name}`);
+  }
+});
+test('fokus hålls i mitten utan glipor', () => {
+  for (const f of [9, 30, 50, 67]) {
+    assert.equal(f + shiftAt(f, 14), 50);
+    assert.ok(Math.abs(shiftAt(f, 1)) === 0);
+    for (let z = 1; z <= 14; z += 0.1) {
+      const left = f - f * z + shiftAt(f, z);
+      assert.ok(left <= 1e-9 && left + 100 * z >= 100 - 1e-9, `${f} ${z}`);
+    }
   }
 });

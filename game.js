@@ -14,6 +14,10 @@ export const validRoom = room => /^[A-Z2-9]{6}$/.test(room);
 // Zoom vid t sekunder: START_ZOOM -> 1. Exponentiellt, så att utzoomningen känns jämn.
 export const zoomAt = t => START_ZOOM ** (1 - Math.min(Math.max(t, 0), MAX_TIME) / MAX_TIME);
 
+// Förskjutning (i % av bilden) som håller fokuspunkten f mitt i kulan, utan att bildens kant syns.
+export const shiftAt = (f, zoom) =>
+  Math.min(f * (zoom - 1), Math.max(-(100 - f) * (zoom - 1), 50 - f));
+
 export const roundTime = (correct, t) =>
   correct ? Math.min(MAX_TIME, Math.round(t * 10) / 10) : MAX_TIME;
 export const total = times => Math.round(times.reduce((a, b) => a + b, 0) * 10) / 10;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gissa kändisen</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="jul.css">
+<link rel="stylesheet" href="jul.css?v=2">
 <style>
   html { font-size: clamp(100%, .55vw + .55rem, 150%); }
   body { min-height: 100vh; padding: clamp(1.25rem, 4vh, 3.5rem) clamp(1rem, 4vw, 5rem); display: grid; align-items: center; }
@@ -99,8 +99,8 @@
 <script src="vendor/mqtt.min.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script type="module">
-import { newRoom, validRoom, watchRoom, rank, total, formatTime } from './game.js';
-import { CELEBS } from './data.js';
+import { newRoom, validRoom, watchRoom, rank, total, formatTime } from './game.js?v=2';
+import { CELEBS } from './data.js?v=2';
 
 const NYCKEL = 'julspel:hemskarm';
 const antal = CELEBS.length;
