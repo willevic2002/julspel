@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0f2a22">
+<title>Gissa kändisen</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #0f2a22; --cream: #f6efe0; --red: #c8322b; --gold: #e3b04b;
+    --panel: rgb(246 239 224 / .07); --line: rgb(227 176 75 / .35);
+    --serif: Georgia, 'Times New Roman', serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: radial-gradient(120% 70% at 50% 0%, #1a4436 0%, var(--bg) 62%) var(--bg);
+    color: var(--cream);
+    font: 1rem/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  /* --vvh = synlig höjd, så att bilden får plats ovanför tangentbordet */
+  main {
+    height: var(--vvh, 100dvh); max-width: 30rem; margin: 0 auto;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(10px, env(safe-area-inset-bottom));
+  }
+  .lights {
+    position: fixed; inset: 0 0 auto; height: 8px; pointer-events: none;
+    background:
+      radial-gradient(circle at 12px 4px, var(--gold) 3px, transparent 4px) 0 0 / 48px 8px,
+      radial-gradient(circle at 36px 4px, var(--red) 3px, transparent 4px) 0 0 / 48px 8px;
+    animation: twinkle 3s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle { from { opacity: .45; } to { opacity: 1; } }
+  .screen { height: 100%; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .center { justify-content: safe center; text-align: center; }
+  h1, h2 { font-family: var(--serif); font-weight: 700; line-height: 1.15; text-wrap: balance; }
+  h1 { font-size: 2rem; color: var(--gold); }
+  h2 { font-size: 1.5rem; overflow-wrap: anywhere; }
+  h1:focus, h2:focus { outline: none; }
+  p { text-wrap: pretty; }
+  .muted { opacity: .8; font-size: .9rem; }
+  form.stack { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+  label { font-weight: 600; }
+  input {
+    width: 100%; min-width: 0; min-height: 52px; padding: 0 14px; font: inherit; font-size: 1.125rem;
+    color: #17241f; background: var(--cream); border: 2px solid var(--gold); border-radius: 12px;
+  }
+  input[aria-invalid="true"] { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); }
+  input::placeholder { color: #4d5a54; }
+  button {
+    min-height: 56px; padding: 0 22px; font: 700 1.2rem var(--serif); color: #fff; background: var(--red);
+    border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18), 0 4px 0 #7d1c18;
+    cursor: pointer; touch-action: manipulation; flex: none; margin-bottom: 4px;
+  }
+  button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #7d1c18; }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  .error { color: #ffb4a8; min-height: 1.4em; font-size: .95rem; }
+
+  .strip {
+    display: flex; justify-content: space-between; gap: 8px; height: 32px; flex: none; align-items: center;
+    padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel);
+    font-size: .875rem; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .strip span:last-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .strip span:first-child { color: var(--gold); font-weight: 700; }
+  .top { display: flex; justify-content: space-between; align-items: center; height: 40px; flex: none; }
+  .top h2 { font-size: 1.1rem; }
+  #clock { font: 700 2rem var(--serif); color: var(--gold); font-variant-numeric: tabular-nums; }
+  .stage { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+  .frame {
+    width: min(100cqw, 100cqh); aspect-ratio: 1; overflow: hidden; border-radius: 16px; background: #081a14;
+    box-shadow: 0 0 0 3px var(--gold), 0 12px 30px rgb(0 0 0 / .4);
+  }
+  .stage .frame { width: min(100cqw - 8px, 100cqh - 8px); }
+  .frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .guess { display: flex; gap: 8px; }
+  .guess button { padding: 0 18px; min-height: 52px; }
+
+  .verdict { font: 700 1.9rem var(--serif); animation: pop .4s ease-out; }
+  .verdict.right { color: var(--gold); }
+  .verdict.wrong { color: #ff9d92; }
+  @keyframes pop { from { opacity: 0; transform: scale(.85); } }
+  #answer { width: min(100%, 32dvh); margin: 4px auto; flex: none; }
+  .times { display: flex; justify-content: center; gap: 28px; }
+  .times strong { display: block; font: 700 1.6rem var(--serif); color: var(--gold); }
+
+  ol { list-style: none; display: flex; flex-direction: column; gap: 4px; text-align: left; flex: none; }
+  li {
+    display: grid; grid-template-columns: 2.2em 1fr auto; column-gap: 8px; align-items: baseline;
+    padding: 6px 12px; border-radius: 10px; background: var(--panel); border: 1px solid transparent;
+    font-variant-numeric: tabular-nums;
+  }
+  li.me { border-color: var(--gold); background: rgb(227 176 75 / .16); }
+  li .who { font-weight: 700; overflow-wrap: anywhere; }
+  li .where { grid-column: 2; font-size: .8rem; opacity: .8; }
+  li .sum { grid-column: 3; grid-row: 1; }
+  .winner { font: 700 1.3rem var(--serif); color: var(--gold); overflow-wrap: anywhere; }
+  details { text-align: left; flex: none; }
+  summary { min-height: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--gold); text-decoration: underline; }
+  details p { font-size: .8rem; padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  a { color: var(--gold); display: inline-block; min-height: 48px; line-height: 48px; min-width: 48px; }
+
+  #offline {
+    position: fixed; top: max(8px, env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 1;
+    padding: 6px 12px; border-radius: 10px; background: #3a2a12; border: 1px solid var(--gold);
+    font-size: .8rem; text-align: center; pointer-events: none;
+  }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .lights, .verdict { animation: none; } }
+</style>
+</head>
+<body>
+<div class="lights" aria-hidden="true"></div>
+<div id="offline" role="status" hidden>Ingen anslutning, resultatet skickas när nätet är tillbaka</div>
+<div id="live" class="sr" aria-live="polite"></div>
+<noscript>Spelet kräver JavaScript.</noscript>
+
+<main>
+  <section class="screen" id="join" hidden>
+    <div class="scroll center">
+      <h1>Gissa kändisen</h1>
+      <form class="stack" id="codeForm" novalidate hidden>
+        <label for="code">Rumskod från hemskärmen</label>
+        <input id="code" maxlength="6" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="codeError">
+        <p class="error" id="codeError" role="alert"></p>
+        <button>Fortsätt</button>
+      </form>
+      <form class="stack" id="nameForm" novalidate hidden>
+        <p class="muted" id="roomLabel"></p>
+        <label for="name">Ditt namn</label>
+        <input id="name" maxlength="20" required autocomplete="given-name" aria-describedby="nameError">
+        <p class="error" id="nameError" role="alert"></p>
+        <button>Börja</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="screen" id="ready" hidden>
+    <div class="scroll center">
+      <h1 id="readyTitle"></h1>
+      <p class="muted">Bilden zoomar ut i 30 sekunder. Pausa när du vet vem det är. Du har ett enda försök.</p>
+      <p class="error" id="loadError" role="alert"></p>
+      <ol data-board aria-label="Ställning"></ol>
+    </div>
+    <button id="start" type="button">Starta</button>
+  </section>
+
+  <section class="screen" id="play" hidden>
+    <div class="strip"><span id="stripMe"></span><span id="stripLeader"></span></div>
+    <div class="top"><h2 id="playTitle"></h2><div id="clock" role="timer" aria-label="Tid"></div></div>
+    <div class="stage"><div class="frame" id="picture" role="img" aria-label="Inzoomad bild på en kändis"></div></div>
+    <button id="pause" type="button">Pausa</button>
+    <form class="guess" id="guessForm" novalidate hidden>
+      <label class="sr" for="guess">Vem är det?</label>
+      <input id="guess" placeholder="Vem är det?" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="send">
+      <button>Gissa</button>
+    </form>
+  </section>
+
+  <section class="screen" id="result" hidden>
+    <div class="scroll center">
+      <p class="verdict" id="verdict"></p>
+      <h2 id="celebName" tabindex="-1"></h2>
+      <div class="frame" id="answer"></div>
+      <div class="times">
+        <p>Tid<strong id="roundSum"></strong></p>
+        <p>Totalt<strong id="totalSum"></strong></p>
+      </div>
+      <ol data-board aria-label="Ställning"></ol>
+    </div>
+    <button id="next" type="button"></button>
+  </section>
+
+  <section class="screen" id="final" hidden>
+    <div class="scroll center">
+      <h1 id="finalTitle" tabindex="-1">Klart!</h1>
+      <p>Din totala tid: <strong id="finalSum"></strong></p>
+      <p class="winner" id="winner"></p>
+      <ol data-board aria-label="Ställning"></ol>
+      <p>Kolla hemskärmen för att se vem som vann.</p>
+      <details><summary>Bildkällor</summary><div id="credits"></div></details>
+    </div>
+  </section>
+</main>
+
+<script src="vendor/mqtt.min.js"></script>
+<script type="module">
+import { MAX_TIME, zoomAt, roundTime, total, formatTime, isCorrect, validRoom, connectPlayer, watchRoom, rank } from './game.js';
+import { CELEBS } from './data.js';
+
+const $ = id => document.getElementById(id);
+const room = location.hash.slice(1).toUpperCase();
+const storageKey = `julspel:${room}`;
+const players = new Map();
+const rounds = CELEBS.length;
+
+let me = null;
+let link = null;
+let img = null;
+let phase = 'idle';
+let startedAt = 0;
+let pausedAt = 0;
+let frameRequest = 0;
+let shownAt = 0;
+let offlineTimer = 0;
+let watching = false;
+let synced = false;
+
+addEventListener('hashchange', () => location.reload());
+
+// Följ den synliga ytan när tangentbordet öppnas.
+const fit = () => {
+  document.documentElement.style.setProperty('--vvh', `${visualViewport.height}px`);
+  scrollTo(0, 0);
+};
+visualViewport.addEventListener('resize', fit);
+fit();
+
+function show(id) {
+  for (const screen of document.querySelectorAll('.screen')) screen.hidden = screen.id !== id;
+  shownAt = performance.now();
+}
+// Skyddar mot att ett dubbeltryck även träffar nästa skärms knapp.
+const tooSoon = () => performance.now() - shownAt < 400;
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    return saved?.id && saved.name && Array.isArray(saved.times) ? saved : null;
+  } catch { return null; }
+}
+function save() {
+  try { localStorage.setItem(storageKey, JSON.stringify(me)); } catch { /* privat läge: spela vidare utan att spara */ }
+}
+
+function onStatus(online) {
+  if (online) {
+    clearTimeout(offlineTimer);
+    offlineTimer = 0;
+    $('offline').hidden = true;
+  } else {
+    offlineTimer ||= setTimeout(() => { $('offline').hidden = false; }, 3000);
+  }
+}
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+function renderBoard() {
+  // Egen rad kommer alltid från telefonen, så att den stämmer även utan nät.
+  players.set(me.id, me);
+  const ranked = rank([...players.values()]);
+  const place = p => 1 + ranked.findIndex(o => o.times.length === p.times.length && total(o.times) === total(p.times));
+  const rows = () => ranked.map(p => {
+    const row = element('li', p.id === me.id ? 'me' : '', '');
+    row.append(
+      element('span', 'place', `${place(p)}.`),
+      element('span', 'who', p.id === me.id ? `${p.name} (du)` : p.name),
+      element('span', 'sum', formatTime(total(p.times))),
+      element('span', 'where', p.times.length >= rounds ? 'Klar' : `Bild ${p.times.length + 1} av ${rounds}`),
+    );
+    return row;
+  });
+  for (const board of document.querySelectorAll('[data-board]')) board.replaceChildren(...rows());
+
+  const leader = ranked[0];
+  $('stripMe').textContent = `Du: ${place(me)}:${[1, 2].includes(place(me) % 10) && ![11, 12].includes(place(me) % 100) ? 'a' : 'e'} av ${ranked.length}`;
+  $('stripLeader').textContent = leader.id === me.id
+    ? `Totalt ${formatTime(total(me.times))}`
+    : `Leder: ${leader.name} ${formatTime(total(leader.times))}`;
+
+  const waiting = ranked.filter(p => p.times.length < rounds).map(p => p.name);
+  if (!watching || !synced) {
+    $('winner').textContent = 'Hämtar de andras resultat …';
+  } else if (waiting.length) {
+    $('winner').textContent = `Väntar på: ${waiting.join(', ')}`;
+  } else {
+    const best = Math.min(...ranked.map(p => total(p.times)));
+    const winners = ranked.filter(p => total(p.times) === best).map(p => p.name);
+    $('winner').textContent = winners.length > 1
+      ? `Delad seger: ${winners.join(' och ')}!`
+      : `Vinnare: ${winners[0]}!`;
+  }
+}
+
+function join() {
+  link = connectPlayer(room, me.id, onStatus);
+  onStatus(false);
+  link.publish({ name: me.name, times: me.times });
+  watchRoom(room, rounds, player => {
+    // Eget eko med alla bilder betyder att brokern är ikapp.
+    if (player.id === me.id) synced ||= player.times.length >= rounds;
+    else players.set(player.id, player);
+    renderBoard();
+  }, online => { watching = online; renderBoard(); });
+  renderBoard();
+  nextRound();
+}
+
+async function nextRound() {
+  if (me.times.length >= rounds) return finish();
+  const celeb = CELEBS[me.times.length];
+  const title = `Bild ${me.times.length + 1} av ${rounds}`;
+  $('readyTitle').textContent = $('playTitle').textContent = title;
+  $('loadError').textContent = '';
+  $('start').textContent = 'Laddar bilden …';
+  $('start').disabled = true;
+  phase = 'idle';
+  show('ready');
+
+  img = new Image();
+  img.alt = '';
+  img.src = celeb.file;
+  img.style.objectPosition = img.style.transformOrigin = `${celeb.x}% ${celeb.y}%`;
+  try {
+    await img.decode();
+    phase = 'ready';
+    $('start').textContent = 'Starta';
+  } catch {
+    phase = 'failed';
+    $('loadError').textContent = 'Bilden kunde inte laddas. Kontrollera nätet.';
+    $('start').textContent = 'Försök igen';
+  }
+  $('start').disabled = false;
+  $('start').focus({ preventScroll: true });
+}
+
+const elapsed = () => (performance.now() - startedAt) / 1000;
+
+function draw(t) {
+  img.style.transform = `scale(${zoomAt(t)})`;
+  $('clock').textContent = formatTime(Math.min(t, MAX_TIME));
+}
+
+function tick() {
+  const t = elapsed();
+  if (t >= MAX_TIME) return conclude(null, MAX_TIME);
+  draw(t);
+  frameRequest = requestAnimationFrame(tick);
+}
+
+function start() {
+  if (tooSoon()) return;
+  if (phase === 'failed') return nextRound();
+  if (phase !== 'ready') return;
+  phase = 'running';
+  draw(0);
+  $('picture').replaceChildren(img);
+  $('guess').value = '';
+  $('guess').removeAttribute('aria-invalid');
+  $('guess').placeholder = 'Vem är det?';
+  $('pause').hidden = false;
+  $('guessForm').hidden = true;
+  show('play');
+  $('pause').focus({ preventScroll: true });
+  startedAt = performance.now();
+  frameRequest = requestAnimationFrame(tick);
+}
+
+function pause() {
+  if (phase !== 'running' || tooSoon()) return;
+  cancelAnimationFrame(frameRequest);
+  pausedAt = elapsed();
+  if (pausedAt >= MAX_TIME) return conclude(null, MAX_TIME);
+  phase = 'paused';
+  draw(pausedAt);
+  $('pause').hidden = true;
+  $('guessForm').hidden = false;
+  // Måste ske direkt i klicket för att iOS ska öppna tangentbordet.
+  $('guess').focus({ preventScroll: true });
+}
+
+function submitGuess(event) {
+  event.preventDefault();
+  if (phase !== 'paused') return;
+  const guess = $('guess').value.trim();
+  if (!guess) {
+    $('guess').setAttribute('aria-invalid', 'true');
+    $('guess').placeholder = 'Skriv ett namn först';
+    $('guess').value = '';
+    $('guess').focus();
+    return;
+  }
+  conclude(guess, pausedAt);
+}
+
+// guess = null betyder att tiden tog slut.
+function conclude(guess, t) {
+  phase = 'done';
+  cancelAnimationFrame(frameRequest);
+  const celeb = CELEBS[me.times.length];
+  const correct = guess !== null && isCorrect(guess, celeb);
+  const time = roundTime(correct, t);
+  me.times.push(time);
+  save();
+  link.publish({ name: me.name, times: me.times });
+
+  const verdict = correct ? 'Rätt!' : guess === null ? 'Tiden är ute' : 'Fel!';
+  $('verdict').textContent = verdict;
+  $('verdict').className = `verdict ${correct ? 'right' : 'wrong'}`;
+  $('celebName').textContent = celeb.name;
+  img.style.transform = 'none';
+  img.alt = celeb.name;
+  $('answer').replaceChildren(img);
+  $('roundSum').textContent = formatTime(time);
+  $('totalSum').textContent = formatTime(total(me.times));
+  $('next').textContent = me.times.length < rounds ? 'Nästa bild' : 'Se slutresultatet';
+  renderBoard();
+  document.activeElement?.blur();
+  show('result');
+  $('celebName').focus({ preventScroll: true });
+  $('live').textContent = `${verdict} Det var ${celeb.name}. Tid ${formatTime(time)}, totalt ${formatTime(total(me.times))}.`;
+}
+
+function finish() {
+  phase = 'idle';
+  $('finalSum').textContent = formatTime(total(me.times));
+  $('credits').replaceChildren(...CELEBS.map(c => {
+    const line = element('p', '', `${c.name}. Foto: ${c.author}, ${c.license}. `);
+    const source = element('a', '', 'Källa');
+    source.href = c.source;
+    source.target = '_blank';
+    source.rel = 'noopener';
+    source.setAttribute('aria-label', `Källa för bilden på ${c.name}`);
+    line.append(source);
+    return line;
+  }));
+  renderBoard();
+  show('final');
+  $('finalTitle').focus({ preventScroll: true });
+}
+
+$('codeForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const code = $('code').value.trim().toUpperCase();
+  if (validRoom(code)) location.hash = code;
+  else $('codeError').textContent = 'Koden har 6 tecken. Titta på hemskärmen.';
+});
+
+$('nameForm').addEventListener('submit', event => {
+  event.preventDefault();
+  if (me) return;
+  const name = $('name').value.trim().slice(0, 20);
+  if (!name) {
+    $('nameError').textContent = 'Skriv ditt namn för att börja.';
+    $('name').focus();
+    return;
+  }
+  me = { id: crypto.randomUUID(), name, times: [] };
+  save();
+  join();
+});
+
+$('start').addEventListener('click', start);
+$('pause').addEventListener('click', pause);
+$('guessForm').addEventListener('submit', submitGuess);
+$('next').addEventListener('click', () => { if (!tooSoon()) nextRound(); });
+
+if (validRoom(room)) me = load();
+if (me) {
+  join();
+} else {
+  const hasRoom = validRoom(room);
+  $('codeForm').hidden = hasRoom;
+  $('nameForm').hidden = !hasRoom;
+  $('roomLabel').textContent = `Rum ${room}`;
+  if (room && !hasRoom) $('codeError').textContent = 'Den koden fungerar inte. Skriv in den igen.';
+  show('join');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+// Gemensam logik för index.html (hemskärm) och spela.html (mobil).
+// Kräver att vendor/mqtt.min.js är laddad före (global `mqtt`).
+export const MAX_TIME = 30;
+export const START_ZOOM = 14;
+
+const BROKER = 'wss://broker.hivemq.com:8884/mqtt';
+// ponytail: öppen gratis-broker utan inloggning; byt till egen backend om fusk eller driftstopp blir ett problem.
+const topic = (room, id) => `julspel-gissa-kandisen-7q2x/${room}/${id}`;
+
+export const newRoom = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
+export const validRoom = room => /^[A-Z2-9]{6}$/.test(room);
+
+// Zoom vid t sekunder: START_ZOOM -> 1. Exponentiellt, så att utzoomningen känns jämn.
+export const zoomAt = t => START_ZOOM ** (1 - Math.min(Math.max(t, 0), MAX_TIME) / MAX_TIME);
+
+export const roundTime = (correct, t) =>
+  correct ? Math.min(MAX_TIME, Math.round(t * 10) / 10) : MAX_TIME;
+export const total = times => Math.round(times.reduce((a, b) => a + b, 0) * 10) / 10;
+export const formatTime = s => s.toFixed(1).replace('.', ',') + ' s';
+
+const normalize = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+function distance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++)
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+    row = next;
+  }
+  return row[b.length];
+}
+
+// celeb.accept = alla godkända svar. Små stavfel godkänns: 1 per 5 tecken.
+export function isCorrect(guess, celeb) {
+  const g = normalize(guess);
+  return g !== '' && [celeb.name, ...celeb.accept].map(normalize)
+    .some(a => distance(g, a) <= Math.floor(a.length / 5));
+}
+
+// Data från brokern kan komma från vem som helst: släpp bara igenom rimliga värden.
+export function parsePlayer(id, text, rounds) {
+  try {
+    const p = JSON.parse(text);
+    if (typeof p.name !== 'string' || !p.name.trim() || !Array.isArray(p.times)) return null;
+    if (p.times.length > rounds || !p.times.every(t => typeof t === 'number' && t >= 0 && t <= MAX_TIME)) return null;
+    return { id, name: p.name.trim().slice(0, 20), times: p.times };
+  } catch { return null; }
+}
+
+// Lägst snittid per bild först, så att listan är rättvis fast alla är på olika bilder.
+// När alla är klara är det samma ordning som lägst totaltid. De som inte har börjat hamnar sist.
+const average = p => p.times.length ? total(p.times) / p.times.length : Infinity;
+export const rank = players => [...players].sort((a, b) => {
+  const [x, y] = [average(a), average(b)];
+  return (x === y ? 0 : x - y) || b.times.length - a.times.length || a.name.localeCompare(b.name, 'sv');
+});
+
+// Mobilen: publish({name, times}) skickar hela resultatet. onStatus(true/false) = uppkopplad.
+// Skickas om vid återanslutning, så tappat wifi är ofarligt.
+export function connectPlayer(room, id, onStatus) {
+  let last = null;
+  const client = mqtt.connect(BROKER);
+  const send = () => last && client.connected && client.publish(topic(room, id), last, { retain: true, qos: 1 });
+  client.on('connect', () => { onStatus(true); send(); });
+  client.on('close', () => onStatus(false));
+  return { publish(player) { last = JSON.stringify(player); send(); } };
+}
+
+// Hemskärmen: onPlayer({id, name, times}) för varje spelare, även de som spelat innan sidan öppnades.
+export function watchRoom(room, rounds, onPlayer, onStatus) {
+  const client = mqtt.connect(BROKER);
+  client.on('connect', () => { onStatus(true); client.subscribe(topic(room, '+'), { qos: 1 }); });
+  client.on('close', () => onStatus(false));
+  client.on('message', (t, msg) => {
+    const p = parsePlayer(t.split('/').pop(), msg.toString(), rounds);
+    if (p) onPlayer(p);
+  });
+  return () => client.end();
+}

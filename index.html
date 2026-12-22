@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gissa kändisen</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --gran: #0f2a22; --gran-ljus: #17392f; --gradde: #f6efe0; --rod: #c8322b; --guld: #e3b04b; --linje: #f6efe026; }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  html { font-size: clamp(100%, 0.6vw + 0.65rem, 137.5%); color-scheme: dark; }
+  body {
+    min-height: 100vh; padding: clamp(1rem, 2vh, 2rem) clamp(1rem, 3vw, 2.5rem);
+    background: radial-gradient(80rem 40rem at 50% -10rem, #1d4a3c, transparent), var(--gran);
+    border-top: 6px solid var(--rod);
+    color: var(--gradde); font: 1rem/1.5 system-ui, sans-serif;
+  }
+  .sida { max-width: 90rem; margin-inline: auto; }
+  h1, h2, .siffra { font-family: Georgia, serif; }
+  h1 { font-size: clamp(2.2rem, 4vw, 3rem); line-height: 1.1; text-align: center; text-wrap: balance; }
+  h1::after { content: ""; display: block; width: 5rem; height: 3px; margin: .4rem auto 0; background: var(--guld); }
+  h2 { font-size: 1.5rem; color: var(--guld); }
+  main { display: grid; gap: 1.5rem; margin-top: 1rem; }
+  @media (min-width: 60rem) { main { grid-template-columns: minmax(20rem, 2fr) 3fr; align-items: start; } }
+  section { background: var(--gran-ljus); border: 1px solid var(--linje); border-radius: 1rem; padding: 1rem clamp(1rem, 2vw, 1.75rem); min-width: 0; }
+  .anslut { text-align: center; }
+  #qr { display: block; width: min(100%, 30vh, 20rem); min-width: min(100%, 14rem); aspect-ratio: 1; margin: .75rem auto; background: #fffdf7; border-radius: .75rem; overflow: hidden; }
+  #qr svg { display: block; width: 100%; height: 100%; }
+  .kod { font: 700 2.2rem/1.2 ui-monospace, monospace; letter-spacing: .2em; text-indent: .2em; }
+  .adress { overflow-wrap: anywhere; font-size: .85rem; }
+  a { color: var(--gradde); }
+  .varning { margin-top: .75rem; padding: .6rem .8rem; border: 1px solid var(--guld); border-radius: .5rem; color: var(--guld); font-size: .9rem; }
+  .regler { text-align: left; margin-top: .75rem; padding: .75rem 0 0 1.2rem; border-top: 1px solid var(--linje); }
+  .regler li::marker { color: var(--guld); }
+
+  #vinnare:not(:empty) { margin-top: 1rem; padding: .75rem 1rem; text-align: center; border: 3px solid var(--guld); border-radius: 1rem; background: var(--rod); color: #fff; animation: in .6s ease-out; }
+  #vinnare h2 { color: #fff; font-size: clamp(2.2rem, 4vw, 3.5rem); line-height: 1.1; overflow-wrap: anywhere; }
+  #vinnare p { font-size: 1.6rem; }
+
+  ol { list-style: none; padding: 0; margin-top: 1rem; }
+  li.spelare { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; column-gap: .75rem; align-items: center; padding: .6rem .5rem; border-top: 1px solid var(--linje); }
+  li.ny { animation: in .4s ease-out; }
+  .plats { grid-row: span 2; font-size: 1.8rem; color: var(--guld); text-align: center; }
+  .namn { font-size: 1.35rem; font-weight: 600; overflow-wrap: anywhere; }
+  .tid { grid-column: 3; grid-row: 1 / span 2; font-size: 1.6rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lage { grid-column: 2; font-size: .9rem; opacity: .8; }
+  .lage.klar { color: var(--guld); opacity: 1; }
+  .tomt { margin-top: 1rem; padding: 2.5rem 1rem; text-align: center; border: 2px dashed var(--linje); border-radius: .75rem; }
+  #vantar { margin-top: 1rem; overflow-wrap: anywhere; }
+  .knappar { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; justify-content: flex-end; }
+  button { font: inherit; font-weight: 600; min-height: 2.75rem; padding: .5rem 1.25rem; border-radius: 2rem; border: 1px solid var(--gradde); background: transparent; color: var(--gradde); cursor: pointer; transition: background-color .15s, transform .15s; }
+  button:hover { background: #f6efe01f; }
+  button:active { transform: scale(.97); }
+  button.primar { background: var(--rod); border-color: var(--rod); color: #fff; }
+  button.primar:hover { background: #a92a24; }
+  :focus-visible { outline: 3px solid var(--guld); outline-offset: 3px; }
+  #status { position: fixed; right: .75rem; bottom: .75rem; padding: .35rem .8rem; border-radius: 2rem; background: #000b; font-size: .85rem; }
+  #status:empty { display: none; }
+  @keyframes in { from { opacity: 0; transform: translateY(.5rem); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="sida">
+  <header><h1>Gissa kändisen</h1></header>
+  <div id="vinnare" aria-live="polite" aria-atomic="true"></div>
+  <main>
+    <section class="anslut" aria-labelledby="anslut-rubrik">
+      <h2 id="anslut-rubrik">Skanna och spela</h2>
+      <div id="qr" role="img" aria-label="QR-kod till spelet"></div>
+      <p>Spelkod</p>
+      <p class="kod" id="kod"></p>
+      <p class="adress"><a id="adress" target="_blank" rel="noopener"></a></p>
+      <p class="varning" id="lokal" hidden>Obs! Telefoner kan inte nå den här adressen. Öppna sidan via den publicerade webbadressen.</p>
+      <ul class="regler">
+        <li>Bilden zoomar ut i 30 sekunder.</li>
+        <li>Pausa när du vet vem det är.</li>
+        <li>Du får en gissning.</li>
+        <li>Rätt ger din tid, fel ger 30 sekunder.</li>
+        <li>Lägst totaltid vinner.</li>
+      </ul>
+    </section>
+    <section aria-labelledby="stallning-rubrik">
+      <h2 id="stallning-rubrik">Ställningen</h2>
+      <p class="tomt" id="tomt">Ingen har börjat än. Skanna QR-koden så dyker du upp här.</p>
+      <ol id="lista"></ol>
+      <p id="vantar"></p>
+      <div class="knappar">
+        <button type="button" class="primar" id="visa" hidden>Visa vinnaren ändå</button>
+        <button type="button" id="nytt">Nytt spel</button>
+      </div>
+    </section>
+  </main>
+</div>
+<p id="status" role="status"></p>
+<noscript>Spelet kräver JavaScript.</noscript>
+
+<script src="vendor/mqtt.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module">
+import { newRoom, validRoom, watchRoom, rank, total, formatTime } from './game.js';
+import { CELEBS } from './data.js';
+
+const NYCKEL = 'julspel:hemskarm';
+const antal = CELEBS.length;
+const $ = id => document.getElementById(id);
+const spelare = new Map();
+let rum, sluta, tvinga = false, statusTimer, visade = new Set();
+
+const el = (tagg, klass, text) => Object.assign(document.createElement(tagg), { className: klass, textContent: text });
+const klar = p => p.times.length === antal;
+const namnlista = namn => new Intl.ListFormat('sv').format(namn);
+
+function rita() {
+  const alla = rank([...spelare.values()]);
+  let plats = 0, forra;
+  $('lista').replaceChildren(...alla.map((p, i) => {
+    // Lika många bilder och samma totaltid ger delad placering.
+    const nyckel = `${p.times.length}:${total(p.times)}`;
+    if (nyckel !== forra) { plats = i + 1; forra = nyckel; }
+    const rad = el('li', visade.has(p.id) ? 'spelare' : 'spelare ny', '');
+    const nr = el('span', 'plats siffra', plats);
+    nr.setAttribute('aria-label', `Plats ${plats}`);
+    rad.append(nr, el('span', 'namn', p.name), el('span', 'tid siffra', formatTime(total(p.times))),
+      el('span', klar(p) ? 'lage klar' : 'lage', klar(p) ? 'Klar' : `Bild ${p.times.length + 1} av ${antal}`));
+    return rad;
+  }));
+  visade = new Set(spelare.keys());
+  $('tomt').hidden = alla.length > 0;
+
+  const klara = alla.filter(klar);
+  const kvar = alla.filter(p => !klar(p));
+  const avgjort = klara.length > 0 && (kvar.length === 0 || tvinga);
+  $('vantar').textContent = kvar.length && !avgjort ? `Väntar på: ${namnlista(kvar.map(p => p.name))}` : '';
+  $('visa').hidden = avgjort || !klara.length;
+  ritaVinnare(avgjort ? klara : []);
+}
+
+let vinnarText = '';
+function ritaVinnare(klara) {
+  let rubrik = '', rad = '';
+  if (klara.length) {
+    const bast = Math.min(...klara.map(p => total(p.times)));
+    const namn = klara.filter(p => total(p.times) === bast).map(p => p.name);
+    rubrik = `${namnlista(namn)} vann!`;
+    rad = `${namn.length > 1 ? 'Delad seger med' : 'Total tid'} ${formatTime(bast)}`;
+  }
+  // Skriv bara om vid ändring, annars läser skärmläsaren upp vinnaren igen.
+  if (rubrik + rad === vinnarText) return;
+  vinnarText = rubrik + rad;
+  const h = el('h2', '', rubrik);
+  h.tabIndex = -1;
+  $('vinnare').replaceChildren(...(rubrik ? [h, el('p', '', rad)] : []));
+}
+
+function anslutning(uppe) {
+  if (uppe) {
+    clearTimeout(statusTimer);
+    statusTimer = undefined;
+    $('status').textContent = '';
+  } else {
+    statusTimer ??= setTimeout(() => $('status').textContent = 'Ingen anslutning, försöker igen …', 3000);
+  }
+}
+
+function starta(kod) {
+  sluta?.();
+  rum = kod;
+  localStorage.setItem(NYCKEL, rum);
+  spelare.clear();
+  tvinga = false;
+
+  const url = new URL('spela.html#' + rum, location.href).href;
+  const qr = qrcode(0, 'M');
+  qr.addData(url);
+  qr.make();
+  $('qr').innerHTML = qr.createSvgTag({ cellSize: 8, margin: 32, scalable: true }); // ingen spelardata här
+  $('kod').textContent = rum;
+  $('adress').textContent = $('adress').href = url;
+
+  anslutning(true);
+  anslutning(false);
+  // Sena meddelanden från ett gammalt rum ignoreras.
+  sluta = watchRoom(kod, antal,
+    p => { if (kod === rum) { spelare.set(p.id, p); rita(); } },
+    uppe => { if (kod === rum) anslutning(uppe); });
+  rita();
+}
+
+$('visa').onclick = () => { tvinga = true; rita(); $('vinnare').querySelector('h2')?.focus(); };
+$('nytt').onclick = () => {
+  if (confirm('Starta ett nytt spel? Ställningen rensas och alla måste skanna den nya koden.')) starta(newRoom());
+};
+$('lokal').hidden = !(location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname));
+
+const sparad = localStorage.getItem(NYCKEL);
+starta(sparad && validRoom(sparad) ? sparad : newRoom());
+</script>
+</body>
+</html>
