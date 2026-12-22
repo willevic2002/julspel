@@ -1,0 +1,55 @@
+/* Delas av hemskärmarna index.html och tv.html. */
+html { font-size: clamp(100%, .55vw + .55rem, 150%); }
+body { min-height: 100vh; padding: clamp(1.25rem, 4vh, 3.5rem) clamp(1rem, 4vw, 5rem); display: grid; align-items: center; }
+.sida { width: 100%; max-width: 100rem; margin-inline: auto; }
+main { display: grid; gap: 2.5rem; }
+section { min-width: 0; }
+@media (min-width: 60rem) { main { grid-template-columns: 1fr 1fr; gap: clamp(3rem, 6vw, 7rem); align-items: center; } }
+h1 { font-size: clamp(3rem, 6.4vw, 6rem); letter-spacing: -.045em; line-height: .95; }
+.regler { margin-top: 1.25rem; max-width: 32ch; font-size: 1.25rem; line-height: 1.4; color: var(--dov); text-wrap: pretty; }
+
+.anslut { display: flex; align-items: center; gap: 1.5rem; margin-top: 2.25rem; padding: 1.1rem; }
+#qr { flex: none; width: clamp(9rem, 30vh, 15rem); aspect-ratio: 1; background: #fff; border-radius: 18px; overflow: hidden; }
+#qr svg { display: block; width: 100%; height: 100%; }
+.anslut h2 { font-size: 1.5rem; }
+.anslut p { color: var(--dov); }
+.anslut h2 + p { margin-top: .75rem; }
+.anslut .kod { font: 700 clamp(1.7rem, 2.6vw, 2.5rem)/1.15 var(--rund); letter-spacing: .06em; color: var(--vit); }
+.adress { margin-top: .5rem; font-size: .8rem; overflow-wrap: anywhere; }
+.anslut .varning { margin-top: .5rem; font-size: .85rem; color: var(--ljus); }
+@media (max-width: 30rem) { .anslut { flex-direction: column; text-align: center; } #qr { width: min(100%, 15rem); } }
+
+.stallning { padding: 1.5rem; }
+.stallning h2 { font-size: 1.75rem; padding: 0 .5rem; }
+ol { list-style: none; margin-top: .75rem; }
+li.spelare { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; column-gap: .75rem; align-items: center; padding: .7rem .5rem; }
+li.spelare + li.spelare { border-top: 1px solid rgb(255 255 255 / .14); }
+li.ny { animation: in .5s cubic-bezier(.2, .9, .3, 1.2); }
+.plats { grid-row: span 2; font: 700 1.6rem var(--rund); text-align: center; color: var(--dov); }
+li:first-child .plats { color: var(--ljus); }
+.namn { font-size: 1.3rem; font-weight: 600; letter-spacing: -.015em; line-height: 1.25; overflow-wrap: anywhere; }
+.tid { grid-column: 3; grid-row: 1 / span 2; font: 600 1.6rem var(--rund); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lage { grid-column: 2; font-size: .95rem; color: var(--dov); }
+.lage.klar { color: var(--gran); }
+.tomt { padding: 3rem .5rem; font-size: 1.2rem; color: var(--dov); text-align: center; text-wrap: balance; }
+#vantar { margin-top: .75rem; padding: 0 .5rem; color: var(--dov); overflow-wrap: anywhere; }
+.knappar { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
+
+/* Kulor som hänger bakom glaset */
+.pynt { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.pynt .kula { position: absolute; left: var(--x); top: var(--y); width: var(--w); background: radial-gradient(circle at 32% 26%, #fff 0 2%, var(--k1) 14%, var(--k2) 52%, var(--k3) 100%); }
+.pynt i { position: absolute; left: 50%; bottom: calc(100% + 27px); width: 2px; height: 60vh; translate: -50%; background: linear-gradient(transparent, #e9bd6c 60%); }
+body:has(#vinnare:not(:empty)) .pynt .kula:first-child { display: none; }
+@media (max-width: 60rem) { .pynt { display: none; } }
+
+#vinnare:not(:empty) { margin-bottom: clamp(1.5rem, 4vh, 3rem); text-align: center; animation: in .8s cubic-bezier(.2, .9, .3, 1.2); }
+#vinnare h2 { font-size: clamp(3rem, 8vw, 7rem); letter-spacing: -.045em; line-height: 1; color: var(--ljus); overflow-wrap: anywhere; outline: none; }
+#vinnare p { margin-top: .5rem; font-size: 1.6rem; }
+#status { position: fixed; right: 1rem; bottom: 1rem; padding: .4rem 1rem; border-radius: 99px; background: rgb(30 0 8 / .85); font-size: .9rem; }
+#status:empty { display: none; }
+@keyframes in { from { opacity: 0; transform: scale(.94); } }
+
+/* Val av spelläge */
+.lagen { display: inline-flex; gap: 4px; margin-top: 1.5rem; padding: 4px; border-radius: 99px; box-shadow: none; }
+.lagen a { padding: .6rem 1.25rem; border-radius: 99px; font-weight: 600; text-decoration: none; }
+.lagen a[aria-current] { background: #fff; color: #8d0e20; }

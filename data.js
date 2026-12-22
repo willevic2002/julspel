@@ -2,7 +2,7 @@
 export const CELEBS = [
   {"file": "img/22.jpg", "name": "Björn Borg", "accept": ["Borg"], "x": 49, "y": 22, "author": "Henrik Mill", "license": "CC BY 3.0", "source": "https://commons.wikimedia.org/wiki/File:Bj%C3%B6rn_Borg_2013-11-06_001_(cropped).jpg"},
   {"file": "img/21.jpg", "name": "Drottning Silvia", "accept": ["Silvia", "Drottningen"], "x": 63, "y": 29, "author": "Frankie Fouganthin", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Queen_Silvia_of_Sweden_in_June_2023-2_(cropped).jpg"},
-  {"file": "img/14.jpg", "name": "Rowan Atkinson", "accept": ["Atkinson", "Mr Bean", "Mister Bean", "Bean"], "x": 58, "y": 32, "author": "Eva Rinaldi", "license": "CC BY-SA 2.0", "source": "https://commons.wikimedia.org/wiki/File:Rowan_Atkinson,_2011.jpg"},
+  {"file": "img/14.jpg", "name": "Rowan Atkinson (Mr Bean)", "accept": ["Rowan Atkinson", "Atkinson", "Mr Bean", "Mister Bean", "Bean"], "x": 58, "y": 32, "author": "Eva Rinaldi", "license": "CC BY-SA 2.0", "source": "https://commons.wikimedia.org/wiki/File:Rowan_Atkinson,_2011.jpg"},
   {"file": "img/28.jpg", "name": "Elvis Presley", "accept": ["Elvis", "Presley"], "x": 53, "y": 40, "author": "Okänd", "license": "Public domain", "source": "https://commons.wikimedia.org/wiki/File:Elvis_Presley,_Modern_Screen,_June_1958.jpg"},
   {"file": "img/02.jpg", "name": "Carola Häggkvist", "accept": ["Carola", "Häggkvist"], "x": 56, "y": 29, "author": "Frankie Fouganthin", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Carola_H%C3%A4ggkvist_in_June_2015-3.jpg"},
   {"file": "img/34.jpg", "name": "Olof Palme", "accept": ["Palme", "Olof"], "x": 30, "y": 60, "author": "Firma Hagblom-Foto", "license": "CC0", "source": "https://commons.wikimedia.org/wiki/File:Olof_Palme_-_Alvin_(239694).jpg"},
@@ -25,4 +25,22 @@ export const DEMO = [
   {"file": "img/31.jpg", "name": "Gunde Svan", "accept": ["Gunde", "Svan"], "x": 61, "y": 44, "author": "Ailura", "license": "CC BY-SA 3.0 at", "source": "https://commons.wikimedia.org/wiki/File:20190225_Seefeld_3347_Gunde_Svan.jpg"},
   {"file": "img/36.jpg", "name": "Benny Andersson", "accept": ["Benny", "Benny i ABBA"], "x": 41, "y": 25, "author": "Nicho Södling", "license": "CC BY 3.0", "source": "https://commons.wikimedia.org/wiki/File:Benny_Andersson_2012-09-24_001_(cropped).jpg"},
   {"file": "img/11.jpg", "name": "Leonardo DiCaprio", "accept": ["DiCaprio", "Di Caprio", "Leonardo", "Leo"], "x": 36, "y": 34, "author": "Raph_PH", "license": "CC BY 4.0", "source": "https://commons.wikimedia.org/wiki/File:LeoPTABFI191125-28_(cropped).jpg"},
+];
+
+// Tv-läget: felaktiga alternativ tas ur samma grupp som rätt svar, så att de är rimliga.
+export const GROUPS = [
+  ["Drottning Silvia", "Kronprinsessan Victoria", "Drottning Elizabeth", "Drottning Margrethe", "Drottning Sonja", "Prinsessan Madeleine", "Prinsessan Sofia", "Prinsessan Christina"],
+  ["Agnetha Fältskog", "Carola Häggkvist", "Anni-Frid Lyngstad", "Lena Philipsson", "Pernilla Wahlgren", "Kikki Danielsson", "Lotta Engberg", "Helen Sjöholm"],
+  ["Marilyn Monroe", "Grace Kelly", "Sophia Loren", "Brigitte Bardot", "Ingrid Bergman", "Doris Day", "Anita Ekberg"],
+  ["Astrid Lindgren", "Tove Jansson", "Selma Lagerlöf", "Elsa Beskow", "Barbro Lindgren", "Kerstin Ekman"],
+  ["Kung Carl XVI Gustaf", "Kung Harald", "Kung Charles", "Prins Philip", "Prins Bertil", "Kung Juan Carlos"],
+  ["Björn Borg", "Zlatan Ibrahimović", "Stefan Edberg", "Mats Wilander", "Ingemar Stenmark", "Henrik Larsson", "Fredrik Ljungberg", "Tomas Brolin"],
+  ["Olof Palme", "Ingvar Carlsson", "Carl Bildt", "Göran Persson", "Thorbjörn Fälldin", "Tage Erlander"],
+  ["Donald Trump", "Joe Biden", "Bill Clinton", "George W. Bush", "Boris Johnson", "Ronald Reagan"],
+  ["Barack Obama", "Nelson Mandela", "Denzel Washington", "Will Smith", "Morgan Freeman", "Martin Luther King"],
+  ["Elvis Presley", "James Dean", "Cliff Richard", "Frank Sinatra", "Paul Anka", "Jerry Lee Lewis"],
+  ["Leif GW Persson", "Jan Guillou", "Lasse Åberg", "Sven Wollter", "Lasse Berghagen", "Sven-Bertil Taube"],
+  ["Robert Gustafsson", "Johan Rheborg", "Peter Dalle", "Johan Ulveson", "Henrik Dorsin", "Claes Månsson"],
+  ["Ernst Kirchsteiger", "Per Morberg", "Leif Mannerström", "Mikael Persbrandt", "Peter Stormare", "Plura Jonsson"],
+  ["Rowan Atkinson (Mr Bean)", "Roger Moore (James Bond)", "Peter Falk (Columbo)", "John Cleese (Pang i bygget)", "Larry Hagman (Dallas)", "David Suchet (Poirot)"],
 ];

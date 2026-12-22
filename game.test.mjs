@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isCorrect, zoomAt, roundTime, shiftAt, total, rank, parsePlayer, newRoom, validRoom } from './game.js';
+import { isCorrect, zoomAt, roundTime, shiftAt, total, rank, parsePlayer, points, pickOptions, parseTvPlayer, newRoom, validRoom } from './game.js';
 const z = { name: 'Zlatan Ibrahimović', accept: ['Zlatan', 'Ibrahimović'] };
 test('rättning', () => {
   for (const g of ['zlatan', 'Zlatan Ibrahimovic', 'ibrahimovich', ' ZLATAN ']) assert.ok(isCorrect(g, z), g);
@@ -42,4 +42,24 @@ test('fokus hålls i mitten utan glipor', () => {
       assert.ok(left <= 1e-9 && left + 100 * z >= 100 - 1e-9, `${f} ${z}`);
     }
   }
+});
+test('tv: poäng', () => {
+  assert.equal(points(true, 0), 1000); assert.equal(points(true, 15), 750);
+  assert.equal(points(true, 30), 500); assert.equal(points(false, 1), 0);
+});
+test('tv: fyra olika alternativ med rätt svar, även sist i spelet', async () => {
+  const { CELEBS, GROUPS } = await import('./data.js');
+  CELEBS.forEach((c, i) => {
+    assert.equal(GROUPS.filter(g => g.includes(c.name)).length, 1, c.name);
+    const used = CELEBS.slice(0, i).map(o => o.name);
+    const o = pickOptions(c.name, GROUPS, used);
+    assert.equal(new Set(o).size, 4, c.name);
+    assert.ok(o.includes(c.name) && !o.some(n => used.includes(n)));
+  });
+});
+test('tv: skräpsvar stoppas', () => {
+  assert.equal(parseTvPlayer('i', 'x'), null);
+  assert.equal(parseTvPlayer('i', '{"name":" "}'), null);
+  assert.equal(parseTvPlayer('i', '{"name":"A","q":"1","choice":7}').choice, null);
+  assert.deepEqual(parseTvPlayer('i', '{"name":"A","q":"1","choice":0}'), { id: 'i', name: 'A', q: '1', choice: 0 });
 });

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a01022">
+<title>Gissa kändisen</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="jul.css?v=4">
+<style>
+  main { min-height: 100dvh; max-width: 30rem; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 18px max(16px, env(safe-area-inset-bottom)); display: grid; }
+  .screen { display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; min-width: 0; }
+  h1 { font-size: 2.75rem; letter-spacing: -.045em; overflow-wrap: anywhere; }
+  p { font-size: 1.125rem; text-wrap: balance; overflow-wrap: anywhere; }
+  .muted { color: var(--dov); }
+  form { display: flex; flex-direction: column; gap: 10px; padding: 20px; text-align: left; }
+  label { font-weight: 600; }
+  input { width: 100%; min-height: 52px; padding: 0 18px; font: inherit; font-size: 1.125rem; color: #2b0a10; background: rgb(255 255 255 / .94); border: 0; border-radius: 99px; }
+  .error { color: var(--ljus); font-size: 1rem; }
+  .error:empty { display: none; }
+  #question { justify-content: stretch; }
+  #options { flex: 1; display: grid; grid-auto-rows: 1fr; gap: 12px; }
+  #options button { min-height: 72px; padding: 10px 20px; border: 2px solid rgb(255 255 255 / .35); border-radius: 26px; color: #fff; font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  #options button:nth-child(1) { background: #1c7a48; }
+  #options button:nth-child(2) { background: #2358a8; }
+  #options button:nth-child(3) { background: #8f5c0c; }
+  #options button:nth-child(4) { background: #7a3191; }
+  .verdict { align-self: center; padding: 8px 32px; border-radius: 99px; border: 3px solid #fff; background: #d70015; font-size: 2.25rem; font-weight: 700; letter-spacing: -.03em; }
+  .verdict.right { background: #1c7a48; }
+  .big { font: 700 3.5rem/1 var(--rund); letter-spacing: -.03em; }
+  .sum { padding: 16px; display: flex; justify-content: space-around; }
+  .sum strong { display: block; font: 700 1.75rem/1.2 var(--rund); }
+  #offline { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 12px; right: 12px; padding: 8px 14px; border-radius: 99px; background: rgb(30 0 8 / .92); font-size: .85rem; text-align: center; }
+</style>
+</head>
+<body>
+<div id="offline" role="status" hidden>Ingen anslutning, försöker igen …</div>
+<main>
+  <section class="screen" id="join" hidden>
+    <h1>Gissa kändisen</h1>
+    <form class="glas" id="codeForm" novalidate hidden>
+      <label for="code">Spelkod från tv:n</label>
+      <input id="code" maxlength="6" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false">
+      <p class="error" id="codeError" role="alert"></p>
+      <button>Fortsätt</button>
+    </form>
+    <form class="glas" id="nameForm" novalidate hidden>
+      <label for="name">Ditt namn</label>
+      <input id="name" maxlength="20" autocomplete="given-name">
+      <p class="error" id="nameError" role="alert"></p>
+      <button>Var med</button>
+    </form>
+  </section>
+  <section class="screen" id="message" aria-live="polite" hidden>
+    <h1 id="title"></h1>
+    <p class="muted" id="text"></p>
+  </section>
+  <section class="screen" id="question" hidden>
+    <p id="round"></p>
+    <div id="options"></div>
+  </section>
+  <section class="screen" id="result" aria-live="polite" hidden>
+    <p class="verdict" id="verdict"></p>
+    <p class="big" id="gained"></p>
+    <p id="answer"></p>
+    <div class="sum glas">
+      <p>Plats<strong id="place"></strong></p>
+      <p>Poäng<strong id="points"></strong></p>
+      <p>Rätt<strong id="right"></strong></p>
+    </div>
+  </section>
+</main>
+<noscript>Spelet kräver JavaScript.</noscript>
+
+<script src="vendor/mqtt.min.js"></script>
+<script type="module">
+import { validRoom, formatTime, joinTv, keepAwake } from './game.js?v=4';
+
+const $ = id => document.getElementById(id);
+const room = location.hash.slice(1).toUpperCase();
+const KEY = `julspel:tv:${room}`;
+let me = null;      // { id, name, q, choice, text }
+let link = null;
+let state = null;
+let offlineTimer;
+let hiddenAt = 0;
+
+addEventListener('hashchange', () => location.reload());
+
+const show = id => { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; };
+const message = (title, text) => { $('title').textContent = title; $('text').textContent = text; show('message'); };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch { /* privat läge */ } };
+
+function onStatus(online) {
+  clearTimeout(offlineTimer);
+  if (online) $('offline').hidden = true;
+  else offlineTimer = setTimeout(() => { $('offline').hidden = false; }, 3000);
+}
+
+function answer(choice) {
+  if (state?.phase !== 'run' || me.q === state.q) return;
+  Object.assign(me, { q: state.q, choice, text: state.options[choice] });
+  save();
+  link.publish({ name: me.name, q: me.q, choice });
+  navigator.vibrate?.(30);
+  render();
+}
+
+function render() {
+  if (!state || state.phase === 'lobby') return message(`Hej ${me.name}!`, 'Du är med. Titta på tv:n, spelet börjar snart.');
+  if (state.phase === 'closed') return message('Spelet är slut', 'Skanna den nya koden på tv:n för att vara med igen.');
+  if (state.phase === 'count') return message(`Bild ${state.n} av ${state.rounds}`, 'Titta på tv:n!');
+  if (state.phase === 'run') {
+    if (me.q === state.q) return message(me.text, 'Ditt svar är skickat. Titta på tv:n!');
+    if (!Array.isArray(state.options) || state.options.length !== 4) return;
+    $('round').textContent = 'Vem är det på tv:n?';
+    $('options').replaceChildren(...state.options.map((text, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      b.onclick = () => answer(i);
+      return b;
+    }));
+    return show('question');
+  }
+  const mine = state.results?.[me.id];
+  if (!mine) return message(`Hej ${me.name}!`, state.phase === 'final' ? 'Spelet är slut. Titta på tv:n!' : 'Du är med från nästa bild.');
+  const { last } = mine;
+  $('verdict').textContent = last?.correct ? 'Rätt!' : last ? 'Fel!' : 'För sent!';
+  $('verdict').classList.toggle('right', !!last?.correct);
+  $('gained').textContent = `+${last?.points ?? 0}`;
+  $('answer').textContent = last?.correct
+    ? `${state.answer} på ${formatTime(last.t)}`
+    : `${last && me.text ? `Du svarade ${me.text}. ` : ''}Det var ${state.answer}.`;
+  $('place').textContent = mine.place;
+  $('points').textContent = mine.points;
+  $('right').textContent = `${mine.right} av ${state.n}`;
+  if (state.phase === 'final' && mine.place === 1) $('verdict').textContent = 'Du vann!', $('verdict').classList.add('right');
+  show('result');
+}
+
+function join() {
+  keepAwake();
+  onStatus(false);
+  link = joinTv(room, me.id, s => { state = s; render(); }, onStatus);
+  link.publish({ name: me.name, q: me.q, choice: me.choice });
+  render();
+}
+
+// Mobilen kan ha tappat anslutningen utan att märka det medan skärmen var släckt.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (link && Date.now() - hiddenAt > 5000) link.reconnect();
+});
+
+$('codeForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const code = $('code').value.trim().toUpperCase();
+  if (validRoom(code)) location.hash = code;
+  else $('codeError').textContent = 'Koden har 6 tecken. Titta på tv:n.';
+});
+$('nameForm').addEventListener('submit', event => {
+  event.preventDefault();
+  if (me) return;
+  const name = $('name').value.trim().slice(0, 20);
+  if (!name) { $('nameError').textContent = 'Skriv ditt namn för att vara med.'; $('name').focus(); return; }
+  document.activeElement?.blur();
+  me = { id: crypto.randomUUID(), name, q: null, choice: null, text: '' };
+  save();
+  join();
+});
+
+if (validRoom(room)) {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.id && s.name) me = s; } catch { /* börja om */ }
+}
+if (me) join();
+else {
+  $('codeForm').hidden = validRoom(room);
+  $('nameForm').hidden = !validRoom(room);
+  show('join');
+}
+</script>
+</body>
+</html>

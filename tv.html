@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gissa kändisen på tv:n</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="jul.css?v=4">
+<link rel="stylesheet" href="hem.css?v=4">
+<style>
+  .namnmoln { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; padding: 0 .5rem; list-style: none; }
+  .namnmoln li { padding: .5rem 1.1rem; border-radius: 99px; background: #fff; color: #8d0e20; font-size: 1.3rem; font-weight: 600; overflow-wrap: anywhere; animation: plopp .5s cubic-bezier(.2, .9, .3, 1.5); }
+  @keyframes plopp { from { opacity: 0; transform: scale(.4); } }
+
+  #spel { display: grid; gap: clamp(2rem, 5vw, 6rem); align-items: center; }
+  @media (min-width: 60rem) { #spel { grid-template-columns: auto minmax(0, 1fr); } }
+  /* --d = kulans storlek */
+  #spel { --d: max(min(80vh, 52vw), min(84vw, 20rem)); }
+  #spel.avslojad { --d: max(min(64vh, 42vw), min(84vw, 20rem)); }
+  body:has(#vinnare:not(:empty)) #spel { --d: max(min(46vh, 36vw), min(84vw, 20rem)); }
+  .bild { width: var(--d); margin-inline: auto; text-align: center; }
+  #ball { width: 100%; margin: 34px auto 0; padding: 12px; transition: border-radius .9s; }
+  #picture { position: absolute; inset: 12px; overflow: hidden; border-radius: 50%; background: var(--djup); isolation: isolate; transition: border-radius .9s; }
+  #picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #countdown { position: absolute; inset: 0; display: grid; place-items: center; font: 700 clamp(6rem, 24vh, 16rem)/1 var(--rund); }
+  .avslojad #ball { border-radius: 48px; background: #fff; }
+  .avslojad #picture { border-radius: 38px; }
+  .avslojad #ball::before, .avslojad #ball::after { display: none; }
+  #facit { margin-top: 1.25rem; font-size: clamp(2rem, 3.4vw, 3.25rem); }
+  #rubrik { font-size: 1.75rem; }
+  #clock { font: 700 clamp(4rem, 9vw, 9rem)/1 var(--rund); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  #antal { margin-top: 1rem; font-size: 1.4rem; color: var(--dov); }
+  #svarat { padding: 0; min-height: 12rem; align-content: flex-start; }
+  #tavla { max-height: 68vh; overflow-y: auto; }
+  .poang { color: var(--gran); font-weight: 600; }
+  .miss { color: #ffc2bb; }
+  #go { min-height: 60px; padding: 0 2.25rem; font-size: 1.25rem; }
+</style>
+</head>
+<body>
+<div class="pynt" id="pynt" aria-hidden="true">
+  <div class="kula" style="--x:63%;--y:13vh;--w:8vw;--k1:#ffeec2;--k2:#dca03c;--k3:#7a4a10"><i></i></div>
+  <div class="kula" style="--x:76%;--y:22vh;--w:12vw;--k1:#ff9aa4;--k2:#cf1a34;--k3:#5a0614"><i></i></div>
+  <div class="kula" style="--x:91%;--y:9vh;--w:6.5vw;--k1:#b9f0cd;--k2:#1f7a4c;--k3:#07301c"><i></i></div>
+</div>
+<div class="sida">
+  <div id="vinnare" aria-live="polite" aria-atomic="true"></div>
+  <main id="lobby" hidden>
+    <section>
+      <h1>Gissa kändisen</h1>
+      <nav class="lagen glas" aria-label="Spelläge">
+        <a href="./">Var för sig</a>
+        <a href="tv.html" aria-current="page">Tillsammans på tv:n</a>
+      </nav>
+      <p class="regler">Bilden zoomar ut här på tv:n. Välj rätt namn av fyra på mobilen. Ju snabbare du svarar rätt, desto fler poäng.</p>
+      <div class="anslut glas">
+        <div id="qr" role="img" aria-label="QR-kod till spelet"></div>
+        <div>
+          <h2>Skanna med mobilen</h2>
+          <p>Spelkod</p>
+          <p class="kod" id="kod"></p>
+          <p class="adress"><a id="adress" target="_blank" rel="noopener"></a></p>
+          <p class="varning" id="lokal" hidden>Telefoner kan inte nå den här adressen. Öppna den publicerade webbadressen.</p>
+        </div>
+      </div>
+    </section>
+    <section class="stallning glas">
+      <h2 id="medRubrik">Vilka är med?</h2>
+      <p class="tomt" id="tomt">Skanna QR-koden så dyker ditt namn upp här.</p>
+      <ul class="namnmoln" id="med"></ul>
+      <div class="knappar" data-knappar></div>
+    </section>
+  </main>
+  <div id="spel" hidden>
+    <div class="bild">
+      <div class="kula" id="ball"><div id="picture" role="img" aria-label="Inzoomad bild på en kändis"></div><div id="countdown" aria-hidden="true"></div></div>
+      <h2 id="facit" aria-live="polite"></h2>
+    </div>
+    <section id="fraga">
+      <h2 id="rubrik"></h2>
+      <div id="clock" role="timer" aria-label="Tid"></div>
+      <p id="antal"></p>
+      <ul class="namnmoln" id="svarat"></ul>
+    </section>
+    <section class="stallning glas" id="resultat" hidden>
+      <h2 id="tavlaRubrik"></h2>
+      <ol id="tavla"></ol>
+      <div class="knappar" data-knappar></div>
+    </section>
+  </div>
+</div>
+<p id="status" role="status"></p>
+<noscript>Spelet kräver JavaScript.</noscript>
+
+<script src="vendor/mqtt.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module">
+import { MAX_TIME, zoomAt, shiftAt, formatTime, newRoom, validRoom, points, pickOptions, hostTv, keepAwake } from './game.js?v=4';
+import { CELEBS, GROUPS } from './data.js?v=4';
+
+const KEY = 'julspel:tv';
+const rounds = CELEBS.length;
+const $ = id => document.getElementById(id);
+const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text });
+const wait = ms => new Promise(done => setTimeout(done, ms));
+
+// done = antal avklarade bilder. Allt annat om pågående bild glöms vid omladdning, så att den körs om.
+let room, done, players, link;
+let phase = 'lobby';
+let q = null;            // unikt id för pågående fråga, så att gamla svar inte räknas
+let options = [];
+let answers = new Map(); // spelar-id -> { choice, t }
+let startedAt = 0;
+let img = null;
+let statusTimer;
+
+const save = () => localStorage.setItem(KEY, JSON.stringify({ room, done, players: [...players.values()] }));
+const board = () => [...players.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'sv'));
+const placeOf = p => 1 + [...players.values()].filter(o => o.points > p.points).length;
+
+function onStatus(online) {
+  clearTimeout(statusTimer);
+  if (online) $('status').textContent = '';
+  else statusTimer = setTimeout(() => { $('status').textContent = 'Ingen anslutning, försöker igen …'; }, 3000);
+}
+
+function onPlayer({ id, name, q: answered, choice }) {
+  let p = players.get(id);
+  if (!p) {
+    // ponytail: tak mot skräp från den öppna brokern
+    if (players.size >= 40) return;
+    p = { id, name, points: 0, right: 0, missed: 0, last: null };
+    players.set(id, p);
+    save();
+    if (phase === 'lobby') renderLobby();
+  }
+  if (phase !== 'run' || answered !== q || answers.has(id)) return;
+  answers.set(id, { choice, t: Math.min((performance.now() - startedAt) / 1000, MAX_TIME) });
+  $('svarat').append(element('li', '', p.name));
+  renderCount();
+  // Den som missat två bilder i rad har nog lagt av: vänta inte på dem.
+  if ([...players.values()].every(o => answers.has(o.id) || o.missed >= 2)) reveal();
+}
+
+function buttons(...list) {
+  for (const box of document.querySelectorAll('[data-knappar]')) box.replaceChildren();
+  const box = $('lobby').hidden ? $('resultat') : $('lobby');
+  box.querySelector('[data-knappar]').append(...list.map(([text, action, quiet]) => {
+    const b = element('button', quiet ? 'tyst' : '', text);
+    b.type = 'button';
+    if (!quiet) b.id = 'go';
+    b.onclick = action;
+    return b;
+  }));
+  $('go')?.focus({ preventScroll: true });
+}
+const newGameButton = ['Nytt spel', () => {
+  if (confirm('Starta ett nytt spel? Poängen nollställs och alla måste skanna den nya koden.')) startRoom(newRoom());
+}, true];
+
+function renderLobby() {
+  phase = 'lobby';
+  $('lobby').hidden = false;
+  $('spel').hidden = true;
+  $('pynt').hidden = false;
+  $('vinnare').replaceChildren();
+  $('tomt').hidden = players.size > 0;
+  $('medRubrik').textContent = players.size ? `${players.size} är med` : 'Vilka är med?';
+  const known = new Set([...$('med').children].map(li => li.dataset.id));
+  if (!players.size) $('med').replaceChildren();
+  for (const p of players.values()) if (!known.has(p.id)) {
+    const li = element('li', '', p.name);
+    li.dataset.id = p.id;
+    $('med').append(li);
+  }
+  buttons(...(players.size ? [['Starta spelet', nextRound]] : []), newGameButton);
+}
+
+const renderCount = () => { $('antal').textContent = `${answers.size} av ${players.size} har svarat`; };
+
+function draw(t) {
+  const { x, y } = CELEBS[done];
+  const zoom = zoomAt(t);
+  img.style.transform = `translate(${shiftAt(x, zoom)}%, ${shiftAt(y, zoom)}%) scale(${zoom})`;
+  $('ball').style.setProperty('--p', Math.min(t / MAX_TIME, 1));
+}
+
+async function loadImage(index) {
+  const celeb = CELEBS[index];
+  const image = new Image();
+  image.alt = '';
+  image.src = celeb.file;
+  image.style.objectPosition = image.style.transformOrigin = `${celeb.x}% ${celeb.y}%`;
+  await image.decode();
+  return image;
+}
+
+async function nextRound() {
+  if (phase === 'count' || phase === 'run') return;
+  phase = 'count';
+  const current = room;
+  $('lobby').hidden = true;
+  $('pynt').hidden = true;
+  $('spel').hidden = false;
+  $('spel').classList.remove('avslojad');
+  $('fraga').hidden = false;
+  $('resultat').hidden = true;
+  $('facit').textContent = '';
+  $('picture').replaceChildren();
+  $('svarat').replaceChildren();
+  $('ball').style.setProperty('--p', 0);
+  $('rubrik').textContent = `Bild ${done + 1} av ${rounds}`;
+  $('clock').textContent = formatTime(0);
+  $('antal').textContent = 'Titta på kulan!';
+  link.publish({ phase: 'count', n: done + 1, rounds });
+
+  const loading = loadImage(done).catch(() => null);
+  for (const n of [3, 2, 1]) { $('countdown').textContent = n; await wait(900); }
+  img = await loading;
+  $('countdown').textContent = '';
+  if (room !== current) return;
+  if (!img) {
+    phase = 'failed';
+    $('spel').classList.add('avslojad');
+    showBoard('Bilden kunde inte laddas');
+    return buttons(['Försök igen', nextRound], newGameButton);
+  }
+
+  options = pickOptions(CELEBS[done].name, GROUPS, CELEBS.slice(0, done).map(c => c.name));
+  answers = new Map();
+  q = crypto.randomUUID();
+  draw(0);
+  $('picture').append(img);
+  renderCount();
+  phase = 'run';
+  startedAt = performance.now();
+  link.publish({ phase: 'run', n: done + 1, rounds, q, options });
+  requestAnimationFrame(tick);
+}
+
+function tick() {
+  if (phase !== 'run') return;
+  const t = (performance.now() - startedAt) / 1000;
+  draw(t);
+  $('clock').textContent = formatTime(Math.min(t, MAX_TIME));
+  if (t >= MAX_TIME) return reveal();
+  requestAnimationFrame(tick);
+}
+
+async function reveal() {
+  phase = 'reveal';
+  const current = room;
+  const celeb = CELEBS[done];
+  for (const p of players.values()) {
+    const a = answers.get(p.id);
+    const correct = !!a && options[a.choice] === celeb.name;
+    p.last = a ? { correct, t: a.t, points: points(correct, a.t) } : null;
+    p.points += p.last?.points ?? 0;
+    p.right += correct ? 1 : 0;
+    p.missed = a ? 0 : p.missed + 1;
+  }
+
+  // Snabb utzoomning från där bilden var
+  const from = Math.min((performance.now() - startedAt) / 1000, MAX_TIME);
+  const begun = performance.now();
+  await new Promise(finished => {
+    const step = () => {
+      const k = Math.min((performance.now() - begun) / 1200, 1);
+      draw(from + (MAX_TIME - from) * (1 - (1 - k) ** 3));
+      if (k < 1) requestAnimationFrame(step); else finished();
+    };
+    step();
+  });
+  if (room !== current) return;
+  done++;
+  save();
+  showResult();
+}
+
+function showBoard(title) {
+  $('fraga').hidden = true;
+  $('resultat').hidden = false;
+  $('tavlaRubrik').textContent = title;
+  $('tavla').replaceChildren(...board().map(p => {
+    const row = element('li', 'spelare', '');
+    const detail = element('span', 'lage', `${p.right} rätt av ${done}. `);
+    if (done) detail.append(!p.last ? element('span', 'miss', 'Hann inte svara')
+      : p.last.correct ? element('span', 'poang', `+${p.last.points} på ${formatTime(p.last.t)}`)
+      : element('span', 'miss', `Fel på ${formatTime(p.last.t)}`));
+    row.append(element('span', 'plats', placeOf(p)), element('span', 'namn', p.name), element('span', 'tid', `${p.points} p`), detail);
+    return row;
+  }));
+}
+
+// Visar facit och ställning efter bild nr `done`. Används även efter omladdning.
+function showResult() {
+  const last = done === rounds;
+  const celeb = CELEBS[done - 1];
+  phase = last ? 'final' : 'reveal';
+  $('lobby').hidden = true;
+  $('pynt').hidden = true;
+  $('spel').hidden = false;
+  $('spel').classList.add('avslojad');
+  img.style.transform = 'none';
+  img.alt = celeb.name;
+  $('facit').textContent = celeb.name;
+  showBoard(last ? 'Slutställning' : `Ställningen efter bild ${done} av ${rounds}`);
+  if (last) {
+    const top = board();
+    const names = top.filter(p => p.points === top[0].points).map(p => p.name);
+    $('vinnare').replaceChildren(
+      element('h2', '', `${new Intl.ListFormat('sv').format(names)} vann!`),
+      element('p', '', `${top[0].points} poäng`));
+    buttons(newGameButton);
+  } else {
+    buttons(['Nästa bild', nextRound], newGameButton);
+    loadImage(done).catch(() => {}); // värm cachen
+  }
+  link.publish({
+    phase, n: done, rounds, answer: celeb.name,
+    results: Object.fromEntries([...players.values()].map(p =>
+      [p.id, { last: p.last, points: p.points, right: p.right, place: placeOf(p) }])),
+  });
+}
+
+async function startRoom(code, saved) {
+  if (link) { link.publish({ phase: 'closed' }); link.end(); }
+  room = code;
+  done = saved?.done ?? 0;
+  players = new Map((saved?.players ?? []).map(p => [p.id, p]));
+  phase = 'lobby';
+  $('med').replaceChildren();
+  save();
+
+  const url = new URL('svara.html#' + room, location.href).href;
+  const qr = qrcode(0, 'M');
+  qr.addData(url);
+  qr.make();
+  $('qr').innerHTML = qr.createSvgTag({ cellSize: 8, margin: 32, scalable: true }); // ingen spelardata här
+  $('kod').textContent = room;
+  $('adress').textContent = $('adress').href = url;
+
+  onStatus(false);
+  link = hostTv(room, p => { if (room === code) onPlayer(p); }, up => { if (room === code) onStatus(up); });
+  if (done) {
+    img = await loadImage(done - 1).catch(() => new Image());
+    $('picture').replaceChildren(img);
+    showResult();
+  } else {
+    link.publish({ phase: 'lobby' });
+    renderLobby();
+  }
+}
+
+$('lokal').hidden = !(location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname));
+keepAwake();
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* trasigt sparat läge: börja om */ }
+if (!saved || !validRoom(saved.room) || !Array.isArray(saved.players) || !(saved.done >= 0 && saved.done <= rounds)) saved = null;
+startRoom(saved?.room ?? newRoom(), saved);
+</script>
+</body>
+</html>

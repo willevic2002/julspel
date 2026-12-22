@@ -84,3 +84,66 @@ export function watchRoom(room, rounds, onPlayer, onStatus) {
   });
   return () => client.end();
 }
+
+// ---------- Tv-läget ----------
+
+// Som Kahoot: rätt ger 1000 poäng direkt och 500 vid 30 sekunder, fel ger 0.
+export const points = (correct, t) =>
+  correct ? Math.round(1000 * (1 - Math.min(t, MAX_TIME) / MAX_TIME / 2)) : 0;
+
+const shuffle = list => {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+// Fyra namn i slumpad ordning. used = redan avslöjade svar, de går annars att räkna bort.
+export function pickOptions(name, groups, used) {
+  const others = groups.find(g => g.includes(name)).filter(n => n !== name && !used.includes(n));
+  return shuffle([name, ...shuffle(others).slice(0, 3)]);
+}
+
+export function parseTvPlayer(id, text) {
+  try {
+    const p = JSON.parse(text);
+    if (typeof p.name !== 'string' || !p.name.trim()) return null;
+    const answered = Number.isInteger(p.choice) && p.choice >= 0 && p.choice <= 3 && typeof p.q === 'string';
+    return { id, name: p.name.trim().slice(0, 20), q: answered ? p.q : null, choice: answered ? p.choice : null };
+  } catch { return null; }
+}
+
+// Gemensamt för tv och mobil: prenumerera, och skicka om senaste läget efter ett avbrott.
+function tvLink(sendTo, listenTo, onMessage, onStatus) {
+  let last = null;
+  const client = mqtt.connect(BROKER, { keepalive: 15, reconnectPeriod: 1000 });
+  const send = () => last && client.connected && client.publish(sendTo, last, { retain: true, qos: 1 });
+  client.on('connect', () => { onStatus(true); client.subscribe(listenTo, { qos: 1 }); send(); });
+  client.on('close', () => onStatus(false));
+  client.on('message', (t, msg) => onMessage(t.split('/').pop(), msg.toString()));
+  return {
+    publish(data) { last = JSON.stringify(data); send(); },
+    reconnect: () => client.reconnect(),
+    end: () => client.end(),
+  };
+}
+export const hostTv = (room, onPlayer, onStatus) =>
+  tvLink(topic(`tv-${room}`, 'state'), topic(`tv-${room}-p`, '+'), (id, text) => {
+    const p = parseTvPlayer(id, text);
+    if (p) onPlayer(p);
+  }, onStatus);
+export const joinTv = (room, id, onState, onStatus) =>
+  tvLink(topic(`tv-${room}-p`, id), topic(`tv-${room}`, 'state'), (_, text) => {
+    let state;
+    try { state = JSON.parse(text); } catch { return; }
+    if (state && typeof state.phase === 'string') onState(state);
+  }, onStatus);
+
+// Håll skärmen tänd. Saknas stödet gör det inget.
+export function keepAwake() {
+  const ask = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); };
+  ask();
+  document.addEventListener('visibilitychange', ask);
+}
