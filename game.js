@@ -147,3 +147,58 @@ export function keepAwake() {
   ask();
   document.addEventListener('visibilitychange', ask);
 }
+
+// ---------- Egna demobilder ----------
+// Sparas bara i den här webbläsaren. De laddas aldrig upp.
+const OWN_KEY = 'julspel:egna';
+
+export function ownImages() {
+  try {
+    const list = JSON.parse(localStorage.getItem(OWN_KEY));
+    return Array.isArray(list) && list.length ? list : null;
+  } catch { return null; }
+}
+
+// "Faster Anna.jpg" godkänner "Faster Anna", "Faster" och "Anna".
+export function ownImage(filename, file) {
+  const name = filename.replace(/\.[^.]+$/, '').replace(/[_\s]+/g, ' ').trim().slice(0, 40) || 'Okänd';
+  return { file, name, accept: name.split(' ').filter(word => word.length > 2), x: 50, y: 50 };
+}
+
+async function shrink(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1000 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+// Knapp som lägger till upp till tre egna bilder, eller tar bort dem.
+export function ownImagesButton() {
+  const button = document.createElement('button');
+  const input = document.createElement('input');
+  button.type = 'button';
+  button.className = 'tyst';
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.multiple = true;
+  const label = () => { button.textContent = ownImages() ? `Egna demobilder (${ownImages().length})` : 'Egna demobilder'; };
+  button.onclick = () => {
+    if (!ownImages()) return input.click();
+    if (confirm('Ta bort de egna demobilderna från den här webbläsaren?')) { localStorage.removeItem(OWN_KEY); label(); }
+  };
+  input.onchange = async () => {
+    try {
+      const files = [...input.files].slice(0, 3);
+      if (!files.length) return;
+      const list = await Promise.all(files.map(async f => ownImage(f.name, await shrink(f))));
+      localStorage.setItem(OWN_KEY, JSON.stringify(list));
+    } catch { alert('Bilderna kunde inte läsas. Prova med jpg eller png.'); }
+    input.value = '';
+    label();
+  };
+  label();
+  return button;
+}

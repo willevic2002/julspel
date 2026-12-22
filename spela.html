@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#a01022">
 <title>Gissa kändisen</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="jul.css?v=4">
+<link rel="stylesheet" href="jul.css?v=5">
 <style>
   html, body { height: 100%; overflow: hidden; }
   /* --vvh = synlig höjd, så att bilden får plats ovanför tangentbordet */
@@ -185,14 +185,14 @@
 
 <script src="vendor/mqtt.min.js"></script>
 <script type="module">
-import { MAX_TIME, zoomAt, shiftAt, roundTime, total, formatTime, isCorrect, validRoom, connectPlayer, watchRoom, rank } from './game.js?v=4';
-import { CELEBS, DEMO } from './data.js?v=4';
+import { MAX_TIME, zoomAt, shiftAt, roundTime, total, formatTime, isCorrect, validRoom, connectPlayer, watchRoom, rank, ownImages } from './game.js?v=5';
+import { CELEBS, DEMO } from './data.js?v=5';
 
 const $ = id => document.getElementById(id);
 const room = location.hash.slice(1).toUpperCase();
 // Demo för att förklara spelet: egna bilder, inget rum, inget sparas eller skickas.
 const demo = room === 'DEMO';
-const images = demo ? DEMO : CELEBS;
+const images = demo ? ownImages() ?? DEMO : CELEBS;
 const demoPlayers = [['Lisa', [9.4, 30, 14.2]], ['Olle', [17.8, 12.1, 30]]];
 const storageKey = `julspel:${room}`;
 const players = new Map();
@@ -438,7 +438,7 @@ function conclude(guess, t) {
 function finish() {
   phase = 'idle';
   $('finalSum').textContent = formatTime(total(me.times));
-  $('credits').replaceChildren(...images.map(c => {
+  $('credits').replaceChildren(...images.filter(c => c.source).map(c => {
     const line = element('p', '', `${c.name}. Foto: ${c.author}, ${c.license}. `);
     const source = element('a', '', 'Källa');
     source.href = c.source;
@@ -448,6 +448,7 @@ function finish() {
     line.append(source);
     return line;
   }));
+  $('credits').parentElement.hidden = !$('credits').childElementCount;
   renderBoard();
   show('final');
   $('finalTitle').focus({ preventScroll: true });

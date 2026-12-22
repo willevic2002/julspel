@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gissa kändisen på tv:n</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="jul.css?v=4">
-<link rel="stylesheet" href="hem.css?v=4">
+<link rel="stylesheet" href="jul.css?v=5">
+<link rel="stylesheet" href="hem.css?v=5">
 <style>
   .namnmoln { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; padding: 0 .5rem; list-style: none; }
   .namnmoln li { padding: .5rem 1.1rem; border-radius: 99px; background: #fff; color: #8d0e20; font-size: 1.3rem; font-weight: 600; overflow-wrap: anywhere; animation: plopp .5s cubic-bezier(.2, .9, .3, 1.5); }
@@ -95,11 +95,10 @@
 <script src="vendor/mqtt.min.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script type="module">
-import { MAX_TIME, zoomAt, shiftAt, formatTime, newRoom, validRoom, points, pickOptions, hostTv, keepAwake } from './game.js?v=4';
-import { CELEBS, GROUPS } from './data.js?v=4';
+import { MAX_TIME, zoomAt, shiftAt, formatTime, newRoom, validRoom, points, pickOptions, hostTv, keepAwake, ownImages, ownImagesButton } from './game.js?v=5';
+import { CELEBS, DEMO, GROUPS, JOKES } from './data.js?v=5';
 
 const KEY = 'julspel:tv';
-const rounds = CELEBS.length;
 const $ = id => document.getElementById(id);
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text });
 const wait = ms => new Promise(done => setTimeout(done, ms));
@@ -107,6 +106,8 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 // done = antal avklarade bilder. Allt annat om pågående bild glöms vid omladdning, så att den körs om.
 let room, done, players, link;
 let phase = 'lobby';
+let deck = CELEBS;
+let practice = false;    // provrunda: andra bilder, poängen räknas inte
 let q = null;            // unikt id för pågående fråga, så att gamla svar inte räknas
 let options = [];
 let answers = new Map(); // spelar-id -> { choice, t }
@@ -114,7 +115,19 @@ let startedAt = 0;
 let img = null;
 let statusTimer;
 
-const save = () => localStorage.setItem(KEY, JSON.stringify({ room, done, players: [...players.values()] }));
+const zeroed = p => ({ ...p, points: 0, right: 0, missed: 0, last: null });
+const save = () => {
+  const list = [...players.values()];
+  localStorage.setItem(KEY, JSON.stringify({ room, done: practice ? 0 : done, players: practice ? list.map(zeroed) : list }));
+};
+function begin(asPractice) {
+  practice = asPractice;
+  deck = practice ? ownImages() ?? DEMO : CELEBS;
+  done = 0;
+  players = new Map([...players].map(([id, p]) => [id, zeroed(p)]));
+  save();
+  nextRound();
+}
 const board = () => [...players.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'sv'));
 const placeOf = p => 1 + [...players.values()].filter(o => o.points > p.points).length;
 
@@ -173,20 +186,21 @@ function renderLobby() {
     li.dataset.id = p.id;
     $('med').append(li);
   }
-  buttons(...(players.size ? [['Starta spelet', nextRound]] : []), newGameButton);
+  buttons(...(players.size ? [['Starta spelet', () => begin(false)], ['Provrunda', () => begin(true), true]] : []), newGameButton);
+  $('lobby').querySelector('[data-knappar]').append(ownImagesButton());
 }
 
 const renderCount = () => { $('antal').textContent = `${answers.size} av ${players.size} har svarat`; };
 
 function draw(t) {
-  const { x, y } = CELEBS[done];
+  const { x, y } = deck[done];
   const zoom = zoomAt(t);
   img.style.transform = `translate(${shiftAt(x, zoom)}%, ${shiftAt(y, zoom)}%) scale(${zoom})`;
   $('ball').style.setProperty('--p', Math.min(t / MAX_TIME, 1));
 }
 
 async function loadImage(index) {
-  const celeb = CELEBS[index];
+  const celeb = deck[index];
   const image = new Image();
   image.alt = '';
   image.src = celeb.file;
@@ -209,10 +223,10 @@ async function nextRound() {
   $('picture').replaceChildren();
   $('svarat').replaceChildren();
   $('ball').style.setProperty('--p', 0);
-  $('rubrik').textContent = `Bild ${done + 1} av ${rounds}`;
+  $('rubrik').textContent = `${practice ? 'Provbild' : 'Bild'} ${done + 1} av ${deck.length}`;
   $('clock').textContent = formatTime(0);
   $('antal').textContent = 'Titta på kulan!';
-  link.publish({ phase: 'count', n: done + 1, rounds });
+  link.publish({ phase: 'count', n: done + 1, rounds: deck.length });
 
   const loading = loadImage(done).catch(() => null);
   for (const n of [3, 2, 1]) { $('countdown').textContent = n; await wait(900); }
@@ -226,7 +240,7 @@ async function nextRound() {
     return buttons(['Försök igen', nextRound], newGameButton);
   }
 
-  options = pickOptions(CELEBS[done].name, GROUPS, CELEBS.slice(0, done).map(c => c.name));
+  options = pickOptions(deck[done].name, practice ? [[deck[done].name, ...JOKES]] : GROUPS, deck.slice(0, done).map(c => c.name));
   answers = new Map();
   q = crypto.randomUUID();
   draw(0);
@@ -234,7 +248,7 @@ async function nextRound() {
   renderCount();
   phase = 'run';
   startedAt = performance.now();
-  link.publish({ phase: 'run', n: done + 1, rounds, q, options });
+  link.publish({ phase: 'run', n: done + 1, rounds: deck.length, q, options });
   requestAnimationFrame(tick);
 }
 
@@ -250,7 +264,7 @@ function tick() {
 async function reveal() {
   phase = 'reveal';
   const current = room;
-  const celeb = CELEBS[done];
+  const celeb = deck[done];
   for (const p of players.values()) {
     const a = answers.get(p.id);
     const correct = !!a && options[a.choice] === celeb.name;
@@ -294,9 +308,9 @@ function showBoard(title) {
 
 // Visar facit och ställning efter bild nr `done`. Används även efter omladdning.
 function showResult() {
-  const last = done === rounds;
-  const celeb = CELEBS[done - 1];
-  phase = last ? 'final' : 'reveal';
+  const last = done === deck.length;
+  const celeb = deck[done - 1];
+  phase = last && !practice ? 'final' : 'reveal';
   $('lobby').hidden = true;
   $('pynt').hidden = true;
   $('spel').hidden = false;
@@ -304,8 +318,10 @@ function showResult() {
   img.style.transform = 'none';
   img.alt = celeb.name;
   $('facit').textContent = celeb.name;
-  showBoard(last ? 'Slutställning' : `Ställningen efter bild ${done} av ${rounds}`);
-  if (last) {
+  showBoard(practice ? 'Så här ser ställningen ut' : last ? 'Slutställning' : `Ställningen efter bild ${done} av ${deck.length}`);
+  if (last && practice) {
+    buttons(['Starta på riktigt', () => begin(false)], ['Provrunda igen', () => begin(true), true], newGameButton);
+  } else if (last) {
     const top = board();
     const names = top.filter(p => p.points === top[0].points).map(p => p.name);
     $('vinnare').replaceChildren(
@@ -317,7 +333,7 @@ function showResult() {
     loadImage(done).catch(() => {}); // värm cachen
   }
   link.publish({
-    phase, n: done, rounds, answer: celeb.name,
+    phase, n: done, rounds: deck.length, answer: celeb.name,
     results: Object.fromEntries([...players.values()].map(p =>
       [p.id, { last: p.last, points: p.points, right: p.right, place: placeOf(p) }])),
   });
@@ -329,6 +345,8 @@ async function startRoom(code, saved) {
   done = saved?.done ?? 0;
   players = new Map((saved?.players ?? []).map(p => [p.id, p]));
   phase = 'lobby';
+  practice = false;
+  deck = CELEBS;
   $('med').replaceChildren();
   save();
 
@@ -356,7 +374,7 @@ $('lokal').hidden = !(location.protocol === 'file:' || ['localhost', '127.0.0.1'
 keepAwake();
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* trasigt sparat läge: börja om */ }
-if (!saved || !validRoom(saved.room) || !Array.isArray(saved.players) || !(saved.done >= 0 && saved.done <= rounds)) saved = null;
+if (!saved || !validRoom(saved.room) || !Array.isArray(saved.players) || !(saved.done >= 0 && saved.done <= CELEBS.length)) saved = null;
 startRoom(saved?.room ?? newRoom(), saved);
 </script>
 </body>

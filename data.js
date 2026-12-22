@@ -44,3 +44,6 @@ export const GROUPS = [
   ["Ernst Kirchsteiger", "Per Morberg", "Leif Mannerström", "Mikael Persbrandt", "Peter Stormare", "Plura Jonsson"],
   ["Rowan Atkinson (Mr Bean)", "Roger Moore (James Bond)", "Peter Falk (Columbo)", "John Cleese (Pang i bygget)", "Larry Hagman (Dallas)", "David Suchet (Poirot)"],
 ];
+
+// Felaktiga alternativ i provrundan. Passar vem som än är på bilden.
+export const JOKES = ['Jultomten', 'Kalle Anka', 'Grinchen', 'Karl-Bertil Jonsson', 'Rudolf med röda mulen', 'Pippi Långstrump', 'Alfons Åberg'];

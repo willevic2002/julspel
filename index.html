@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gissa kändisen</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="jul.css?v=4">
-<link rel="stylesheet" href="hem.css?v=4">
+<link rel="stylesheet" href="jul.css?v=5">
+<link rel="stylesheet" href="hem.css?v=5">
 </head>
 <body>
 <div class="pynt" aria-hidden="true">
@@ -54,8 +54,8 @@
 <script src="vendor/mqtt.min.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script type="module">
-import { newRoom, validRoom, watchRoom, rank, total, formatTime } from './game.js?v=4';
-import { CELEBS } from './data.js?v=4';
+import { newRoom, validRoom, watchRoom, rank, total, formatTime, ownImagesButton } from './game.js?v=5';
+import { CELEBS } from './data.js?v=5';
 
 const NYCKEL = 'julspel:hemskarm';
 const antal = CELEBS.length;
@@ -144,6 +144,7 @@ function starta(kod) {
 }
 
 $('visa').onclick = () => { tvinga = true; rita(); $('vinnare').querySelector('h2')?.focus(); };
+$('demo').after(ownImagesButton());
 $('demo').onclick = () => { location.href = 'spela.html#DEMO'; };
 $('nytt').onclick = () => {
   if (confirm('Starta ett nytt spel? Ställningen rensas och alla måste skanna den nya koden.')) starta(newRoom());

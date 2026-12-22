@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isCorrect, zoomAt, roundTime, shiftAt, total, rank, parsePlayer, points, pickOptions, parseTvPlayer, newRoom, validRoom } from './game.js';
+import { isCorrect, zoomAt, roundTime, shiftAt, total, rank, parsePlayer, points, pickOptions, parseTvPlayer, ownImage, newRoom, validRoom } from './game.js';
 const z = { name: 'Zlatan Ibrahimović', accept: ['Zlatan', 'Ibrahimović'] };
 test('rättning', () => {
   for (const g of ['zlatan', 'Zlatan Ibrahimovic', 'ibrahimovich', ' ZLATAN ']) assert.ok(isCorrect(g, z), g);
@@ -62,4 +62,10 @@ test('tv: skräpsvar stoppas', () => {
   assert.equal(parseTvPlayer('i', '{"name":" "}'), null);
   assert.equal(parseTvPlayer('i', '{"name":"A","q":"1","choice":7}').choice, null);
   assert.deepEqual(parseTvPlayer('i', '{"name":"A","q":"1","choice":0}'), { id: 'i', name: 'A', q: '1', choice: 0 });
+});
+test('egna demobilder: namnet kommer från filnamnet', () => {
+  const m = ownImage('Faster Anna.jpg', 'data:');
+  assert.equal(m.name, 'Faster Anna');
+  for (const s of ["anna", "faster", 'Faster Anna']) assert.ok(isCorrect(s, m), s);
+  assert.ok(!isCorrect('Farbror Olle', m));
 });
