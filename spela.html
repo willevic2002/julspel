@@ -3,119 +3,92 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#0f2a22">
+<meta name="theme-color" content="#a01022">
 <title>Gissa kändisen</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="jul.css">
 <style>
-  :root {
-    --bg: #0f2a22; --cream: #f6efe0; --red: #c8322b; --gold: #e3b04b;
-    --panel: rgb(246 239 224 / .07); --line: rgb(227 176 75 / .35);
-    --serif: Georgia, 'Times New Roman', serif;
-    color-scheme: dark;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  [hidden] { display: none !important; }
   html, body { height: 100%; overflow: hidden; }
-  body {
-    background: radial-gradient(120% 70% at 50% 0%, #1a4436 0%, var(--bg) 62%) var(--bg);
-    color: var(--cream);
-    font: 1rem/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  }
   /* --vvh = synlig höjd, så att bilden får plats ovanför tangentbordet */
   main {
     height: var(--vvh, 100dvh); max-width: 30rem; margin: 0 auto;
-    padding: max(14px, env(safe-area-inset-top)) 16px max(10px, env(safe-area-inset-bottom));
+    padding: max(12px, env(safe-area-inset-top)) 18px max(14px, env(safe-area-inset-bottom));
   }
-  .lights {
-    position: fixed; inset: 0 0 auto; height: 8px; pointer-events: none;
-    background:
-      radial-gradient(circle at 12px 4px, var(--gold) 3px, transparent 4px) 0 0 / 48px 8px,
-      radial-gradient(circle at 36px 4px, var(--red) 3px, transparent 4px) 0 0 / 48px 8px;
-    animation: twinkle 3s ease-in-out infinite alternate;
-  }
-  @keyframes twinkle { from { opacity: .45; } to { opacity: 1; } }
-  .screen { height: 100%; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-  .scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .screen { height: 100%; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .screen > button { flex: none; min-height: 56px; }
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-bottom: 20px; scrollbar-width: none; -webkit-mask: linear-gradient(#000 calc(100% - 24px), transparent); mask: linear-gradient(#000 calc(100% - 24px), transparent); }
   .center { justify-content: safe center; text-align: center; }
-  h1, h2 { font-family: var(--serif); font-weight: 700; line-height: 1.15; text-wrap: balance; }
-  h1 { font-size: 2rem; color: var(--gold); }
-  h2 { font-size: 1.5rem; overflow-wrap: anywhere; }
+  h1 { font-size: 2.75rem; letter-spacing: -.045em; }
+  h2 { font-size: 1.75rem; overflow-wrap: anywhere; }
   h1:focus, h2:focus { outline: none; }
   p { text-wrap: pretty; }
-  .muted { opacity: .8; font-size: .9rem; }
-  form.stack { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+  .muted { color: var(--dov); }
+  form.stack { display: flex; flex-direction: column; gap: 10px; text-align: left; padding: 20px; }
   label { font-weight: 600; }
   input {
-    width: 100%; min-width: 0; min-height: 52px; padding: 0 14px; font: inherit; font-size: 1.125rem;
-    color: #17241f; background: var(--cream); border: 2px solid var(--gold); border-radius: 12px;
+    width: 100%; min-width: 0; min-height: 52px; padding: 0 18px; font: inherit; font-size: 1.125rem;
+    color: #2b0a10; background: rgb(255 255 255 / .94); border: 0; border-radius: 99px;
   }
-  input[aria-invalid="true"] { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); }
-  input::placeholder { color: #4d5a54; }
-  button {
-    min-height: 56px; padding: 0 22px; font: 700 1.2rem var(--serif); color: #fff; background: var(--red);
-    border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18), 0 4px 0 #7d1c18;
-    cursor: pointer; touch-action: manipulation; flex: none; margin-bottom: 4px;
-  }
-  button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #7d1c18; }
-  button:disabled { opacity: .55; cursor: default; }
-  :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-  .error { color: #ffb4a8; min-height: 1.4em; font-size: .95rem; }
+  input[aria-invalid="true"] { box-shadow: 0 0 0 3px var(--ljus); }
+  input::placeholder { color: #75545a; }
+  .error { color: var(--ljus); font-size: .95rem; }
+  .error:empty { display: none; }
 
   .strip {
-    display: flex; justify-content: space-between; gap: 8px; height: 32px; flex: none; align-items: center;
-    padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel);
-    font-size: .875rem; white-space: nowrap; font-variant-numeric: tabular-nums;
+    display: flex; justify-content: space-between; gap: 12px; height: 34px; flex: none; align-items: center;
+    padding: 0 14px; border-radius: 99px; font-size: .875rem; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: none;
   }
-  .strip span:last-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .strip span:first-child { color: var(--gold); font-weight: 700; }
+  .strip span:last-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--dov); }
+  .strip span:first-child { font-weight: 600; }
   .top { display: flex; justify-content: space-between; align-items: center; height: 40px; flex: none; }
-  .top h2 { font-size: 1.1rem; }
-  #clock { font: 700 2rem var(--serif); color: var(--gold); font-variant-numeric: tabular-nums; }
+  .top h2 { font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; }
+  #clock { font: 700 2.1rem var(--rund); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .stage { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
-  .frame {
-    width: min(100cqw, 100cqh); aspect-ratio: 1; overflow: hidden; border-radius: 16px; background: #081a14;
-    box-shadow: 0 0 0 3px var(--gold), 0 12px 30px rgb(0 0 0 / .4);
-  }
-  .stage .frame { width: min(100cqw - 8px, 100cqh - 8px); }
+  .stage .kula { width: min(100cqw, 100cqh - 36px); margin-top: 32px; }
+  .frame { position: relative; overflow: hidden; aspect-ratio: 1; background: var(--djup); }
   .frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .guess { display: flex; gap: 8px; }
-  .guess button { padding: 0 18px; min-height: 52px; }
-
-  .verdict { font: 700 1.9rem var(--serif); animation: pop .4s ease-out; }
-  .verdict.right { color: var(--gold); }
-  .verdict.wrong { color: #ff9d92; }
-  @keyframes pop { from { opacity: 0; transform: scale(.85); } }
-  #answer { width: min(100%, 32dvh); margin: 4px auto; flex: none; }
-  .times { display: flex; justify-content: center; gap: 28px; }
-  .times strong { display: block; font: 700 1.6rem var(--serif); color: var(--gold); }
-
-  ol { list-style: none; display: flex; flex-direction: column; gap: 4px; text-align: left; flex: none; }
-  li {
-    display: grid; grid-template-columns: 2.2em 1fr auto; column-gap: 8px; align-items: baseline;
-    padding: 6px 12px; border-radius: 10px; background: var(--panel); border: 1px solid transparent;
-    font-variant-numeric: tabular-nums;
+  .kula .frame { height: 100%; border-radius: 50%; isolation: isolate; }
+  /* Glasblänk */
+  .kula .frame::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(ellipse 34% 20% at 30% 13%, rgb(255 255 255 / .5), transparent);
+    box-shadow: inset 0 -14px 34px rgb(30 0 8 / .45), inset 0 2px 8px rgb(255 255 255 / .35);
   }
-  li.me { border-color: var(--gold); background: rgb(227 176 75 / .16); }
-  li .who { font-weight: 700; overflow-wrap: anywhere; }
-  li .where { grid-column: 2; font-size: .8rem; opacity: .8; }
-  li .sum { grid-column: 3; grid-row: 1; }
-  .winner { font: 700 1.3rem var(--serif); color: var(--gold); overflow-wrap: anywhere; }
+  .guess { display: flex; gap: 8px; }
+  .guess button { padding: 0 22px; }
+
+  .verdict { font-size: 1.125rem; font-weight: 600; }
+  .verdict.right { color: var(--gran); }
+  .verdict.wrong { color: var(--ljus); }
+  .verdict + h2 { margin-top: -10px; font-size: 2.1rem; }
+  #answer { width: min(100%, 36dvh); margin: 0 auto; flex: none; border-radius: 32px; box-shadow: 0 20px 50px rgb(30 0 8 / .45); animation: fram .5s cubic-bezier(.2, .9, .3, 1.2); }
+  @keyframes fram { from { transform: scale(.8); border-radius: 50%; } }
+  .times { display: flex; justify-content: center; gap: 40px; color: var(--dov); }
+  .times strong { display: block; font: 700 1.6rem/1.2 var(--rund); color: var(--vit); font-variant-numeric: tabular-nums; }
+
+  ol { list-style: none; text-align: left; flex: none; border-radius: 22px; overflow: hidden; box-shadow: none; }
+  li { display: grid; grid-template-columns: 1.6em 1fr auto; column-gap: 8px; align-items: baseline; padding: 9px 16px; font-variant-numeric: tabular-nums; }
+  li + li { border-top: 1px solid rgb(255 255 255 / .14); }
+  li.me { background: rgb(255 255 255 / .16); }
+  li .place { color: var(--dov); }
+  li .who { font-weight: 600; overflow-wrap: anywhere; }
+  li .where { grid-column: 2; font-size: .8125rem; color: var(--dov); }
+  li .sum { grid-column: 3; grid-row: 1; font-weight: 600; }
+  .winner { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; color: var(--ljus); overflow-wrap: anywhere; }
   details { text-align: left; flex: none; }
-  summary { min-height: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--gold); text-decoration: underline; }
-  details p { font-size: .8rem; padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-  a { color: var(--gold); display: inline-block; min-height: 48px; line-height: 48px; min-width: 48px; }
+  summary { min-height: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--dov); }
+  details p { font-size: .8rem; padding: 6px 0; border-top: 1px solid rgb(255 255 255 / .14); overflow-wrap: anywhere; }
+  details a { display: inline-block; min-height: 48px; line-height: 48px; min-width: 48px; }
 
   #offline {
     position: fixed; top: max(8px, env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 1;
-    padding: 6px 12px; border-radius: 10px; background: #3a2a12; border: 1px solid var(--gold);
+    padding: 8px 14px; border-radius: 99px; background: rgb(30 0 8 / .92);
     font-size: .8rem; text-align: center; pointer-events: none;
   }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  @media (prefers-reduced-motion: reduce) { .lights, .verdict { animation: none; } }
 </style>
 </head>
 <body>
-<div class="lights" aria-hidden="true"></div>
 <div id="offline" role="status" hidden>Ingen anslutning, resultatet skickas när nätet är tillbaka</div>
 <div id="live" class="sr" aria-live="polite"></div>
 <noscript>Spelet kräver JavaScript.</noscript>
@@ -124,13 +97,13 @@
   <section class="screen" id="join" hidden>
     <div class="scroll center">
       <h1>Gissa kändisen</h1>
-      <form class="stack" id="codeForm" novalidate hidden>
+      <form class="stack glas" id="codeForm" novalidate hidden>
         <label for="code">Rumskod från hemskärmen</label>
         <input id="code" maxlength="6" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="codeError">
         <p class="error" id="codeError" role="alert"></p>
         <button>Fortsätt</button>
       </form>
-      <form class="stack" id="nameForm" novalidate hidden>
+      <form class="stack glas" id="nameForm" novalidate hidden>
         <p class="muted" id="roomLabel"></p>
         <label for="name">Ditt namn</label>
         <input id="name" maxlength="20" required autocomplete="given-name" aria-describedby="nameError">
@@ -145,15 +118,15 @@
       <h1 id="readyTitle"></h1>
       <p class="muted">Bilden zoomar ut i 30 sekunder. Pausa när du vet vem det är. Du har ett enda försök.</p>
       <p class="error" id="loadError" role="alert"></p>
-      <ol data-board aria-label="Ställning"></ol>
+      <ol class="glas" data-board aria-label="Ställning"></ol>
     </div>
     <button id="start" type="button">Starta</button>
   </section>
 
   <section class="screen" id="play" hidden>
-    <div class="strip"><span id="stripMe"></span><span id="stripLeader"></span></div>
+    <div class="strip glas"><span id="stripMe"></span><span id="stripLeader"></span></div>
     <div class="top"><h2 id="playTitle"></h2><div id="clock" role="timer" aria-label="Tid"></div></div>
-    <div class="stage"><div class="frame" id="picture" role="img" aria-label="Inzoomad bild på en kändis"></div></div>
+    <div class="stage"><div class="kula" id="ball"><div class="frame" id="picture" role="img" aria-label="Inzoomad bild på en kändis"></div></div></div>
     <button id="pause" type="button">Pausa</button>
     <form class="guess" id="guessForm" novalidate hidden>
       <label class="sr" for="guess">Vem är det?</label>
@@ -171,7 +144,7 @@
         <p>Tid<strong id="roundSum"></strong></p>
         <p>Totalt<strong id="totalSum"></strong></p>
       </div>
-      <ol data-board aria-label="Ställning"></ol>
+      <ol class="glas" data-board aria-label="Ställning"></ol>
     </div>
     <button id="next" type="button"></button>
   </section>
@@ -181,7 +154,7 @@
       <h1 id="finalTitle" tabindex="-1">Klart!</h1>
       <p>Din totala tid: <strong id="finalSum"></strong></p>
       <p class="winner" id="winner"></p>
-      <ol data-board aria-label="Ställning"></ol>
+      <ol class="glas" data-board aria-label="Ställning"></ol>
       <p>Kolla hemskärmen för att se vem som vann.</p>
       <details><summary>Bildkällor</summary><div id="credits"></div></details>
     </div>
@@ -338,6 +311,7 @@ const elapsed = () => (performance.now() - startedAt) / 1000;
 
 function draw(t) {
   img.style.transform = `scale(${zoomAt(t)})`;
+  $('ball').style.setProperty('--p', t / MAX_TIME);
   $('clock').textContent = formatTime(Math.min(t, MAX_TIME));
 }
 

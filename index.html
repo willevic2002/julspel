@@ -5,90 +5,90 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gissa kändisen</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="jul.css">
 <style>
-  :root { --gran: #0f2a22; --gran-ljus: #17392f; --gradde: #f6efe0; --rod: #c8322b; --guld: #e3b04b; --linje: #f6efe026; }
-  * { box-sizing: border-box; margin: 0; }
-  [hidden] { display: none !important; }
-  html { font-size: clamp(100%, 0.6vw + 0.65rem, 137.5%); color-scheme: dark; }
-  body {
-    min-height: 100vh; padding: clamp(1rem, 2vh, 2rem) clamp(1rem, 3vw, 2.5rem);
-    background: radial-gradient(80rem 40rem at 50% -10rem, #1d4a3c, transparent), var(--gran);
-    border-top: 6px solid var(--rod);
-    color: var(--gradde); font: 1rem/1.5 system-ui, sans-serif;
-  }
-  .sida { max-width: 90rem; margin-inline: auto; }
-  h1, h2, .siffra { font-family: Georgia, serif; }
-  h1 { font-size: clamp(2.2rem, 4vw, 3rem); line-height: 1.1; text-align: center; text-wrap: balance; }
-  h1::after { content: ""; display: block; width: 5rem; height: 3px; margin: .4rem auto 0; background: var(--guld); }
-  h2 { font-size: 1.5rem; color: var(--guld); }
-  main { display: grid; gap: 1.5rem; margin-top: 1rem; }
-  @media (min-width: 60rem) { main { grid-template-columns: minmax(20rem, 2fr) 3fr; align-items: start; } }
-  section { background: var(--gran-ljus); border: 1px solid var(--linje); border-radius: 1rem; padding: 1rem clamp(1rem, 2vw, 1.75rem); min-width: 0; }
-  .anslut { text-align: center; }
-  #qr { display: block; width: min(100%, 30vh, 20rem); min-width: min(100%, 14rem); aspect-ratio: 1; margin: .75rem auto; background: #fffdf7; border-radius: .75rem; overflow: hidden; }
+  html { font-size: clamp(100%, .55vw + .55rem, 150%); }
+  body { min-height: 100vh; padding: clamp(1.25rem, 4vh, 3.5rem) clamp(1rem, 4vw, 5rem); display: grid; align-items: center; }
+  .sida { width: 100%; max-width: 100rem; margin-inline: auto; }
+  main { display: grid; gap: 2.5rem; }
+  section { min-width: 0; }
+  @media (min-width: 60rem) { main { grid-template-columns: 1fr 1fr; gap: clamp(3rem, 6vw, 7rem); align-items: center; } }
+  h1 { font-size: clamp(3rem, 6.4vw, 6rem); letter-spacing: -.045em; line-height: .95; }
+  .regler { margin-top: 1.25rem; max-width: 32ch; font-size: 1.25rem; line-height: 1.4; color: var(--dov); text-wrap: pretty; }
+
+  .anslut { display: flex; align-items: center; gap: 1.5rem; margin-top: 2.25rem; padding: 1.1rem; }
+  #qr { flex: none; width: clamp(9rem, 30vh, 15rem); aspect-ratio: 1; background: #fff; border-radius: 18px; overflow: hidden; }
   #qr svg { display: block; width: 100%; height: 100%; }
-  .kod { font: 700 2.2rem/1.2 ui-monospace, monospace; letter-spacing: .2em; text-indent: .2em; }
-  .adress { overflow-wrap: anywhere; font-size: .85rem; }
-  a { color: var(--gradde); }
-  .varning { margin-top: .75rem; padding: .6rem .8rem; border: 1px solid var(--guld); border-radius: .5rem; color: var(--guld); font-size: .9rem; }
-  .regler { text-align: left; margin-top: .75rem; padding: .75rem 0 0 1.2rem; border-top: 1px solid var(--linje); }
-  .regler li::marker { color: var(--guld); }
+  .anslut h2 { font-size: 1.5rem; }
+  .anslut p { color: var(--dov); }
+  .anslut h2 + p { margin-top: .75rem; }
+  .anslut .kod { font: 700 clamp(1.7rem, 2.6vw, 2.5rem)/1.15 var(--rund); letter-spacing: .06em; color: var(--vit); }
+  .adress { margin-top: .5rem; font-size: .8rem; overflow-wrap: anywhere; }
+  .anslut .varning { margin-top: .5rem; font-size: .85rem; color: var(--ljus); }
+  @media (max-width: 30rem) { .anslut { flex-direction: column; text-align: center; } #qr { width: min(100%, 15rem); } }
 
-  #vinnare:not(:empty) { margin-top: 1rem; padding: .75rem 1rem; text-align: center; border: 3px solid var(--guld); border-radius: 1rem; background: var(--rod); color: #fff; animation: in .6s ease-out; }
-  #vinnare h2 { color: #fff; font-size: clamp(2.2rem, 4vw, 3.5rem); line-height: 1.1; overflow-wrap: anywhere; }
-  #vinnare p { font-size: 1.6rem; }
+  .stallning { padding: 1.5rem; }
+  .stallning h2 { font-size: 1.75rem; padding: 0 .5rem; }
+  ol { list-style: none; margin-top: .75rem; }
+  li.spelare { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; column-gap: .75rem; align-items: center; padding: .7rem .5rem; }
+  li.spelare + li.spelare { border-top: 1px solid rgb(255 255 255 / .14); }
+  li.ny { animation: in .5s cubic-bezier(.2, .9, .3, 1.2); }
+  .plats { grid-row: span 2; font: 700 1.6rem var(--rund); text-align: center; color: var(--dov); }
+  li:first-child .plats { color: var(--ljus); }
+  .namn { font-size: 1.3rem; font-weight: 600; letter-spacing: -.015em; line-height: 1.25; overflow-wrap: anywhere; }
+  .tid { grid-column: 3; grid-row: 1 / span 2; font: 600 1.6rem var(--rund); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lage { grid-column: 2; font-size: .95rem; color: var(--dov); }
+  .lage.klar { color: var(--gran); }
+  .tomt { padding: 3rem .5rem; font-size: 1.2rem; color: var(--dov); text-align: center; text-wrap: balance; }
+  #vantar { margin-top: .75rem; padding: 0 .5rem; color: var(--dov); overflow-wrap: anywhere; }
+  .knappar { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
 
-  ol { list-style: none; padding: 0; margin-top: 1rem; }
-  li.spelare { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; column-gap: .75rem; align-items: center; padding: .6rem .5rem; border-top: 1px solid var(--linje); }
-  li.ny { animation: in .4s ease-out; }
-  .plats { grid-row: span 2; font-size: 1.8rem; color: var(--guld); text-align: center; }
-  .namn { font-size: 1.35rem; font-weight: 600; overflow-wrap: anywhere; }
-  .tid { grid-column: 3; grid-row: 1 / span 2; font-size: 1.6rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .lage { grid-column: 2; font-size: .9rem; opacity: .8; }
-  .lage.klar { color: var(--guld); opacity: 1; }
-  .tomt { margin-top: 1rem; padding: 2.5rem 1rem; text-align: center; border: 2px dashed var(--linje); border-radius: .75rem; }
-  #vantar { margin-top: 1rem; overflow-wrap: anywhere; }
-  .knappar { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; justify-content: flex-end; }
-  button { font: inherit; font-weight: 600; min-height: 2.75rem; padding: .5rem 1.25rem; border-radius: 2rem; border: 1px solid var(--gradde); background: transparent; color: var(--gradde); cursor: pointer; transition: background-color .15s, transform .15s; }
-  button:hover { background: #f6efe01f; }
-  button:active { transform: scale(.97); }
-  button.primar { background: var(--rod); border-color: var(--rod); color: #fff; }
-  button.primar:hover { background: #a92a24; }
-  :focus-visible { outline: 3px solid var(--guld); outline-offset: 3px; }
-  #status { position: fixed; right: .75rem; bottom: .75rem; padding: .35rem .8rem; border-radius: 2rem; background: #000b; font-size: .85rem; }
+  /* Kulor som hänger bakom glaset */
+  .pynt { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+  .pynt .kula { position: absolute; left: var(--x); top: var(--y); width: var(--w); background: radial-gradient(circle at 32% 26%, #fff 0 2%, var(--k1) 14%, var(--k2) 52%, var(--k3) 100%); }
+  .pynt i { position: absolute; left: 50%; bottom: calc(100% + 27px); width: 2px; height: 60vh; translate: -50%; background: linear-gradient(transparent, #e9bd6c 60%); }
+  body:has(#vinnare:not(:empty)) .pynt .kula:first-child { display: none; }
+  @media (max-width: 60rem) { .pynt { display: none; } }
+
+  #vinnare:not(:empty) { margin-bottom: clamp(1.5rem, 4vh, 3rem); text-align: center; animation: in .8s cubic-bezier(.2, .9, .3, 1.2); }
+  #vinnare h2 { font-size: clamp(3rem, 8vw, 7rem); letter-spacing: -.045em; line-height: 1; color: var(--ljus); overflow-wrap: anywhere; outline: none; }
+  #vinnare p { margin-top: .5rem; font-size: 1.6rem; }
+  #status { position: fixed; right: 1rem; bottom: 1rem; padding: .4rem 1rem; border-radius: 99px; background: rgb(30 0 8 / .85); font-size: .9rem; }
   #status:empty { display: none; }
-  @keyframes in { from { opacity: 0; transform: translateY(.5rem); } }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  @keyframes in { from { opacity: 0; transform: scale(.94); } }
 </style>
 </head>
 <body>
+<div class="pynt" aria-hidden="true">
+  <div class="kula" style="--x:63%;--y:13vh;--w:8vw;--k1:#ffeec2;--k2:#dca03c;--k3:#7a4a10"><i></i></div>
+  <div class="kula" style="--x:76%;--y:22vh;--w:12vw;--k1:#ff9aa4;--k2:#cf1a34;--k3:#5a0614"><i></i></div>
+  <div class="kula" style="--x:91%;--y:9vh;--w:6.5vw;--k1:#b9f0cd;--k2:#1f7a4c;--k3:#07301c"><i></i></div>
+</div>
 <div class="sida">
-  <header><h1>Gissa kändisen</h1></header>
   <div id="vinnare" aria-live="polite" aria-atomic="true"></div>
   <main>
-    <section class="anslut" aria-labelledby="anslut-rubrik">
-      <h2 id="anslut-rubrik">Skanna och spela</h2>
-      <div id="qr" role="img" aria-label="QR-kod till spelet"></div>
-      <p>Spelkod</p>
-      <p class="kod" id="kod"></p>
-      <p class="adress"><a id="adress" target="_blank" rel="noopener"></a></p>
-      <p class="varning" id="lokal" hidden>Obs! Telefoner kan inte nå den här adressen. Öppna sidan via den publicerade webbadressen.</p>
-      <ul class="regler">
-        <li>Bilden zoomar ut i 30 sekunder.</li>
-        <li>Pausa när du vet vem det är.</li>
-        <li>Du får en gissning.</li>
-        <li>Rätt ger din tid, fel ger 30 sekunder.</li>
-        <li>Lägst totaltid vinner.</li>
-      </ul>
+    <section>
+      <h1>Gissa kändisen</h1>
+      <p class="regler">Bilden zoomar ut i 30 sekunder. Pausa när du vet vem det är, du får en gissning. Rätt ger din tid, fel ger 30 sekunder. Lägst total vinner.</p>
+      <div class="anslut glas">
+        <div id="qr" role="img" aria-label="QR-kod till spelet"></div>
+        <div>
+          <h2>Skanna med mobilen</h2>
+          <p>Spelkod</p>
+          <p class="kod" id="kod"></p>
+          <p class="adress"><a id="adress" target="_blank" rel="noopener"></a></p>
+          <p class="varning" id="lokal" hidden>Telefoner kan inte nå den här adressen. Öppna den publicerade webbadressen.</p>
+        </div>
+      </div>
     </section>
-    <section aria-labelledby="stallning-rubrik">
+    <section class="stallning glas" aria-labelledby="stallning-rubrik">
       <h2 id="stallning-rubrik">Ställningen</h2>
-      <p class="tomt" id="tomt">Ingen har börjat än. Skanna QR-koden så dyker du upp här.</p>
+      <p class="tomt" id="tomt">Skanna QR-koden så dyker du upp här.</p>
       <ol id="lista"></ol>
       <p id="vantar"></p>
       <div class="knappar">
-        <button type="button" class="primar" id="visa" hidden>Visa vinnaren ändå</button>
-        <button type="button" id="nytt">Nytt spel</button>
+        <button type="button" id="visa" hidden>Visa vinnaren ändå</button>
+        <button type="button" class="tyst" id="nytt">Nytt spel</button>
       </div>
     </section>
   </main>
