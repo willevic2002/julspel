@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#a01022">
 <title>Gissa kändisen</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="jul.css?v=5">
+<link rel="stylesheet" href="jul.css?v=6">
 <style>
   main { min-height: 100dvh; max-width: 30rem; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 18px max(16px, env(safe-area-inset-bottom)); display: grid; }
   .screen { display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; min-width: 0; }
@@ -74,7 +74,7 @@
 
 <script src="vendor/mqtt.min.js"></script>
 <script type="module">
-import { validRoom, formatTime, joinTv, keepAwake } from './game.js?v=5';
+import { validRoom, formatTime, joinTv, keepAwake } from './game.js?v=6';
 
 const $ = id => document.getElementById(id);
 const room = location.hash.slice(1).toUpperCase();

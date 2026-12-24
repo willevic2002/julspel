@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#a01022">
 <title>Gissa kändisen</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="jul.css?v=5">
+<link rel="stylesheet" href="jul.css?v=6">
 <style>
   html, body { height: 100%; overflow: hidden; }
   /* --vvh = synlig höjd, så att bilden får plats ovanför tangentbordet */
@@ -185,14 +185,14 @@
 
 <script src="vendor/mqtt.min.js"></script>
 <script type="module">
-import { MAX_TIME, zoomAt, shiftAt, roundTime, total, formatTime, isCorrect, validRoom, connectPlayer, watchRoom, rank, ownImages } from './game.js?v=5';
-import { CELEBS, DEMO } from './data.js?v=5';
+import { MAX_TIME, zoomAt, shiftAt, roundTime, total, formatTime, isCorrect, validRoom, connectPlayer, watchRoom, rank, ownImages, shuffle, inOrder } from './game.js?v=6';
+import { CELEBS, DEMO } from './data.js?v=6';
 
 const $ = id => document.getElementById(id);
 const room = location.hash.slice(1).toUpperCase();
 // Demo för att förklara spelet: egna bilder, inget rum, inget sparas eller skickas.
 const demo = room === 'DEMO';
-const images = demo ? ownImages() ?? DEMO : CELEBS;
+let images = demo ? ownImages() ?? DEMO : CELEBS;
 const demoPlayers = [['Lisa', [9.4, 30, 14.2]], ['Olle', [17.8, 12.1, 30]]];
 const storageKey = `julspel:${room}`;
 const players = new Map();
@@ -295,6 +295,7 @@ function renderBoard() {
 }
 
 function join() {
+  if (!demo) images = inOrder(CELEBS, me.order); // egen ordning för varje spelare
   if (demo) {
     link = { publish() {} };
     watching = synced = true;
@@ -470,7 +471,7 @@ $('nameForm').addEventListener('submit', event => {
     $('name').focus();
     return;
   }
-  me = { id: crypto.randomUUID(), name, times: [] };
+  me = { id: crypto.randomUUID(), name, times: [], order: shuffle(CELEBS).map(c => c.file) };
   save();
   join();
 });

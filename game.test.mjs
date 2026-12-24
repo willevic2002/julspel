@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isCorrect, zoomAt, roundTime, shiftAt, total, rank, parsePlayer, points, pickOptions, parseTvPlayer, ownImage, newRoom, validRoom } from './game.js';
+import { isCorrect, zoomAt, roundTime, shiftAt, total, rank, parsePlayer, points, pickOptions, parseTvPlayer, ownImage, newRoom, validRoom, shuffle, inOrder } from './game.js';
 const z = { name: 'Zlatan Ibrahimović', accept: ['Zlatan', 'Ibrahimović'] };
 test('rättning', () => {
   for (const g of ['zlatan', 'Zlatan Ibrahimovic', 'ibrahimovich', ' ZLATAN ']) assert.ok(isCorrect(g, z), g);
@@ -68,4 +68,14 @@ test('egna demobilder: namnet kommer från filnamnet', () => {
   assert.equal(m.name, 'Faster Anna');
   for (const s of ["anna", "faster", 'Faster Anna']) assert.ok(isCorrect(s, m), s);
   assert.ok(!isCorrect('Farbror Olle', m));
+});
+test('slumpad ordning går att spara och läsa tillbaka', async () => {
+  const { CELEBS, GROUPS } = await import('./data.js');
+  const order = shuffle(CELEBS);
+  assert.deepEqual(inOrder(CELEBS, JSON.parse(JSON.stringify(order.map(c => c.file)))), order);
+  for (const bad of [undefined, 'x', [], [CELEBS[0].file], CELEBS.map(() => CELEBS[0].file), CELEBS.map(() => 'x')])
+    assert.equal(inOrder(CELEBS, bad), CELEBS);
+  // Fyra alternativ även om bilden råkar komma sist
+  for (const c of CELEBS)
+    assert.equal(pickOptions(c.name, GROUPS, CELEBS.filter(o => o !== c).map(o => o.name)).length, 4, c.name);
 });

@@ -91,7 +91,7 @@ export function watchRoom(room, rounds, onPlayer, onStatus) {
 export const points = (correct, t) =>
   correct ? Math.round(1000 * (1 - Math.min(t, MAX_TIME) / MAX_TIME / 2)) : 0;
 
-const shuffle = list => {
+export const shuffle = list => {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -99,6 +99,12 @@ const shuffle = list => {
   }
   return a;
 };
+
+// Bilderna i sparad ordning (lista med filnamn). Saknas den eller stämmer inte: vanlig ordning.
+export function inOrder(images, files) {
+  const list = Array.isArray(files) ? [...new Set(files)].map(f => images.find(c => c.file === f)) : [];
+  return list.length === images.length && list.every(Boolean) ? list : images;
+}
 
 // Fyra namn i slumpad ordning. used = redan avslöjade svar, de går annars att räkna bort.
 export function pickOptions(name, groups, used) {

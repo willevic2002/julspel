@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gissa kändisen på tv:n</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="jul.css?v=5">
-<link rel="stylesheet" href="hem.css?v=5">
+<link rel="stylesheet" href="jul.css?v=6">
+<link rel="stylesheet" href="hem.css?v=6">
 <style>
   .namnmoln { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; padding: 0 .5rem; list-style: none; }
   .namnmoln li { padding: .5rem 1.1rem; border-radius: 99px; background: #fff; color: #8d0e20; font-size: 1.3rem; font-weight: 600; overflow-wrap: anywhere; animation: plopp .5s cubic-bezier(.2, .9, .3, 1.5); }
@@ -95,8 +95,8 @@
 <script src="vendor/mqtt.min.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script type="module">
-import { MAX_TIME, zoomAt, shiftAt, formatTime, newRoom, validRoom, points, pickOptions, hostTv, keepAwake, ownImages, ownImagesButton } from './game.js?v=5';
-import { CELEBS, DEMO, GROUPS, JOKES } from './data.js?v=5';
+import { MAX_TIME, zoomAt, shiftAt, formatTime, newRoom, validRoom, points, pickOptions, shuffle, inOrder, hostTv, keepAwake, ownImages, ownImagesButton } from './game.js?v=6';
+import { CELEBS, DEMO, GROUPS, JOKES } from './data.js?v=6';
 
 const KEY = 'julspel:tv';
 const $ = id => document.getElementById(id);
@@ -118,11 +118,11 @@ let statusTimer;
 const zeroed = p => ({ ...p, points: 0, right: 0, missed: 0, last: null });
 const save = () => {
   const list = [...players.values()];
-  localStorage.setItem(KEY, JSON.stringify({ room, done: practice ? 0 : done, players: practice ? list.map(zeroed) : list }));
+  localStorage.setItem(KEY, JSON.stringify({ room, done: practice ? 0 : done, order: deck.map(c => c.file), players: practice ? list.map(zeroed) : list }));
 };
 function begin(asPractice) {
   practice = asPractice;
-  deck = practice ? ownImages() ?? DEMO : CELEBS;
+  deck = practice ? ownImages() ?? DEMO : shuffle(CELEBS);
   done = 0;
   players = new Map([...players].map(([id, p]) => [id, zeroed(p)]));
   save();
@@ -346,7 +346,7 @@ async function startRoom(code, saved) {
   players = new Map((saved?.players ?? []).map(p => [p.id, p]));
   phase = 'lobby';
   practice = false;
-  deck = CELEBS;
+  deck = inOrder(CELEBS, saved?.order);
   $('med').replaceChildren();
   save();
 
